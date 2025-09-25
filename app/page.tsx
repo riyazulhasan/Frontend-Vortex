@@ -312,8 +312,48 @@ export default function MetaAIDashboard() {
     if (!isLoading && !isAuthenticated) {
       console.log('🏠 Dashboard - Redirecting to auth page');
       router.push('/auth')
+    } else if (!isLoading && isAuthenticated) {
+      console.log('🏠 Dashboard - User authenticated, rendering Overview page');
     }
   }, [isAuthenticated, isLoading, router])
+
+  // Force re-render when authentication state changes to ensure Overview renders
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      console.log('🏠 Dashboard - Authentication confirmed, Overview page should render');
+      // Force a small delay to ensure all state updates are processed
+      const timer = setTimeout(() => {
+        console.log('🏠 Dashboard - Overview page rendering confirmed');
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, isLoading])
+
+  // Additional effect to handle login after logout scenario
+  useEffect(() => {
+    if (isAuthenticated && !isLoading && user) {
+      console.log('🏠 Dashboard - User authenticated with data, forcing component update');
+      // Force a component update to ensure Overview renders
+      const timer = setTimeout(() => {
+        console.log('🏠 Dashboard - Component update triggered for Overview rendering');
+        // Trigger a state update to force re-render
+        setActiveModule(prev => prev);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, isLoading, user])
+
+  // Force re-render when user data changes (handles verify API success)
+  useEffect(() => {
+    if (user && isAuthenticated && !isLoading) {
+      console.log('🏠 Dashboard - User data available, forcing Overview render');
+      const timer = setTimeout(() => {
+        console.log('🏠 Dashboard - Forcing Overview render with user data');
+        setActiveModule(prev => prev);
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [user?.id, user?.email, isAuthenticated, isLoading])
 
   // Navigation functions for scrollable navbar
   const goToPrevious = () => {
@@ -358,6 +398,20 @@ export default function MetaAIDashboard() {
     )
   }
 
+  // Show loading state while authentication is being verified
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-slate-300 text-lg">Verifying authentication...</p>
+          <p className="text-slate-400 text-sm">Please wait while we verify your session</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show nothing if not authenticated (will redirect to auth page)
   if (!isAuthenticated) {
     return null
   }

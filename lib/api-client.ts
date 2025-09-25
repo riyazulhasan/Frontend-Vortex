@@ -9,6 +9,8 @@ const API_BASE_URLS = {
   superAgentOrchestrator: process.env.NEXT_PUBLIC_SUPER_AGENT_ORCHESTRATOR_URL || 'http://192.168.1.60:3005',
   routerSystem: process.env.NEXT_PUBLIC_ROUTER_SYSTEM_URL || 'http://192.168.1.60:3006',
   ragEngine: process.env.NEXT_PUBLIC_RAG_ENGINE_URL || 'http://192.168.1.60:3007',
+  promptEngine: process.env.NEXT_PUBLIC_PROMPT_ENGINE_URL || 'http://localhost:3010',
+  metaCompiler: process.env.NEXT_PUBLIC_META_COMPILER_URL || 'http://localhost:3011',
   uiUxEngine: process.env.NEXT_PUBLIC_UI_UX_ENGINE_URL || 'http://192.168.1.60:3008',
   mcpHub: process.env.NEXT_PUBLIC_MCP_HUB_URL || 'http://192.168.1.60:8080',
   unifiedPluginHost: process.env.NEXT_PUBLIC_UNIFIED_PLUGIN_HOST_URL || 'http://192.168.1.60:8081',
@@ -398,6 +400,86 @@ class ApiClient {
 
   async getComponents() {
     return this.request(`${API_BASE_URLS.uiUxEngine}/components`);
+  }
+
+  // Prompt Engine methods
+  async getPromptMetrics() {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/metrics`);
+  }
+
+  async getPromptTemplates() {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/templates`);
+  }
+
+  async getPromptHistory(limit = 10, offset = 0) {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/history?limit=${limit}&offset=${offset}`);
+  }
+
+  async getPromptWorkspace() {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace`);
+  }
+
+  async optimizePrompt(prompt: string, optimizationType = 'general') {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/optimize`, {
+      method: 'POST',
+      body: JSON.stringify({ prompt, optimizationType }),
+    });
+  }
+
+  async updatePromptMetrics(metrics: any) {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/metrics/update`, {
+      method: 'POST',
+      body: JSON.stringify(metrics),
+    });
+  }
+
+  // Workspace methods
+  async getWorkspaceStats() {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace/stats`);
+  }
+
+  async getWorkspaceActivity(limit = 10, offset = 0) {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace/activity?limit=${limit}&offset=${offset}`);
+  }
+
+  async getWorkspaceAnalytics() {
+    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace/analytics`);
+  }
+
+  // RAG Engine methods
+  async getRAGMetrics() {
+    return this.request(`${API_BASE_URLS.ragEngine}/api/metrics`);
+  }
+
+  async getRAGKnowledgeBases() {
+    return this.request(`${API_BASE_URLS.ragEngine}/api/knowledge-bases`);
+  }
+
+  async getRAGAnalytics() {
+    return this.request(`${API_BASE_URLS.ragEngine}/api/analytics`);
+  }
+
+  async searchRAGDocuments(query: string, knowledgeBaseId?: string) {
+    return this.request(`${API_BASE_URLS.ragEngine}/api/search`, {
+      method: 'POST',
+      body: JSON.stringify({ query, knowledgeBaseId }),
+    });
+  }
+
+  // Meta Compiler methods
+  async getMetaCompilerStats() {
+    return this.request(`${API_BASE_URLS.metaCompiler}/api/stats`);
+  }
+
+  async compileCode(sourceCode: string, language: string, optimizationLevel = 'medium') {
+    return this.request(`${API_BASE_URLS.metaCompiler}/api/compile`, {
+      method: 'POST',
+      body: JSON.stringify({ sourceCode, language, optimizationLevel }),
+    });
+  }
+
+  async getCompilationHistory(limit = 10, offset = 0) {
+    return this.request(`${API_BASE_URLS.metaCompiler}/api/history?limit=${limit}&offset=${offset}`);
   }
 
   // Health checks

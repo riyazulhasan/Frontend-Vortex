@@ -8,8 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
-import { SimpleModuleSection } from "@/components/ui/simple-module-section"
-import { Code, Play, Download, Settings, FileText, Zap, CheckCircle, AlertCircle, Clock } from "lucide-react"
+import { useMetaCompiler } from "@/hooks/use-meta-compiler"
+import { Code, Play, Download, Settings, FileText, Zap, CheckCircle, AlertCircle, Clock, TrendingUp, Loader2 } from "lucide-react"
 
 interface CompilationJob {
   id: string
@@ -36,10 +36,101 @@ interface CodeTemplate {
 
 export function MetaCompiler() {
   const [sourceCode, setSourceCode] = useState("")
-  const [selectedLanguage, setSelectedLanguage] = useState("typescript")
+  const [selectedLanguage, setSelectedLanguage] = useState("python")
   const [compiledOutput, setCompiledOutput] = useState("")
-  const [isCompiling, setIsCompiling] = useState(false)
-  const [optimizationLevel, setOptimizationLevel] = useState("standard")
+  const [optimizationLevel, setOptimizationLevel] = useState("medium")
+  const [downloadFeedback, setDownloadFeedback] = useState("")
+  const [exportFeedback, setExportFeedback] = useState("")
+
+  // Use the Meta Compiler hook
+  const { stats, history, isLoading, error, isCompiling, compileCode } = useMetaCompiler()
+
+  // Handle compilation
+  const handleCompile = async () => {
+    if (!sourceCode.trim()) return;
+    
+    const result = await compileCode(sourceCode, selectedLanguage, optimizationLevel);
+    if (result) {
+      // For Python, extract just the output without print() statements
+      let output = result.compiledOutput;
+      if (selectedLanguage === 'python') {
+        // Remove print() wrapper and quotes for simple outputs
+        output = output.replace(/^print\("([^"]*)"\)$/, '$1');
+        output = output.replace(/^print\('([^']*)'\)$/, '$1');
+      }
+      setCompiledOutput(output);
+    }
+  };
+
+  // Handle download
+  const handleDownload = () => {
+    if (!compiledOutput) return;
+    
+    try {
+      const blob = new Blob([compiledOutput], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `compiled_${selectedLanguage}_${Date.now()}.${getFileExtension(selectedLanguage)}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      setDownloadFeedback("Downloaded!");
+      setTimeout(() => setDownloadFeedback(""), 2000);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
+  };
+
+  // Handle export
+  const handleExport = () => {
+    if (!compiledOutput) return;
+    
+    try {
+      const exportData = {
+        sourceCode,
+        compiledOutput,
+        language: selectedLanguage,
+        optimizationLevel,
+        timestamp: new Date().toISOString(),
+        metadata: {
+          originalSize: sourceCode.length,
+          compiledSize: compiledOutput.length,
+          compressionRatio: Math.round((1 - compiledOutput.length / sourceCode.length) * 100)
+        }
+      };
+      
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `compilation_export_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      setExportFeedback("Exported!");
+      setTimeout(() => setExportFeedback(""), 2000);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
+  };
+
+  // Get file extension based on language
+  const getFileExtension = (language: string): string => {
+    const extensions: { [key: string]: string } = {
+      'python': 'py',
+      'javascript': 'js',
+      'typescript': 'ts',
+      'java': 'java',
+      'cpp': 'cpp',
+      'c': 'c'
+    };
+    return extensions[language] || 'txt';
+  };
 
   const [compilationJobs, setCompilationJobs] = useState<CompilationJob[]>([
     {
@@ -107,35 +198,7 @@ export function MetaCompiler() {
     },
   ]
 
-  const handleCompile = async () => {
-    if (!sourceCode.trim()) return
-
-    setIsCompiling(true)
-
-    // Simulate compilation process
-    setTimeout(() => {
-      const optimizedCode = `// Compiled and optimized code\n${sourceCode}\n\n// Meta Compiler optimizations applied:\n// - Dead code elimination\n// - Variable hoisting optimization\n// - Bundle size reduction\n// - Performance enhancements`
-
-      setCompiledOutput(optimizedCode)
-
-      const newJob: CompilationJob = {
-        id: Date.now().toString(),
-        name: "Manual Compilation",
-        language: selectedLanguage,
-        status: "completed",
-        progress: 100,
-        startTime: new Date(Date.now() - 2000),
-        endTime: new Date(),
-        inputSize: sourceCode.length,
-        outputSize: optimizedCode.length,
-        errors: [],
-        warnings: sourceCode.includes("console.log") ? ["Consider removing console.log statements"] : [],
-      }
-
-      setCompilationJobs((prev) => [newJob, ...prev.slice(0, 9)])
-      setIsCompiling(false)
-    }, 2000)
-  }
+  // handleCompile function is now provided by the useMetaCompiler hook
 
   const useTemplate = (template: CodeTemplate) => {
     setSourceCode(template.template)
@@ -202,8 +265,211 @@ export function MetaCompiler() {
         </div>
       </div>
 
+      {/* Statistics Cards */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {isLoading ? (
+          // Loading state
+          Array.from({ length: 4 }).map((_, index) => (
+            <Card key={index} className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-2">
+                    <div className="h-4 bg-slate-700/50 rounded animate-pulse"></div>
+                    <div className="h-8 bg-slate-700/50 rounded animate-pulse"></div>
+                  </div>
+                  <div className="h-8 w-8 bg-slate-700/50 rounded animate-pulse"></div>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        ) : error ? (
+          // Error state
+          <div className="col-span-full">
+            <Card className="bg-red-500/10 border-red-500/30">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2 text-red-400">
+                  <AlertCircle className="h-5 w-5" />
+                  <span>Failed to load statistics: {error}</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        ) : stats ? (
+          // Dynamic statistics cards
+          [
+            {
+              id: 'total',
+              title: 'Total Compilations',
+              value: stats?.totalCompilations || 0,
+              icon: 'Code',
+              color: 'purple',
+              trend: stats?.trends?.totalCompilations || '+',
+              description: 'Total compilations processed'
+            },
+            {
+              id: 'success',
+              title: 'Success Rate',
+              value: `${stats?.successRate || 0}%`,
+              icon: 'CheckCircle',
+              color: 'green',
+              trend: stats?.trends?.successRate || '+',
+              description: 'Successful compilation rate'
+            },
+            {
+              id: 'time',
+              title: 'Avg. Compile Time',
+              value: `${stats?.avgCompileTime || 0}s`,
+              icon: 'Clock',
+              color: 'blue',
+              trend: stats?.trends?.avgCompileTime || '-',
+              description: 'Average compilation time'
+            },
+            {
+              id: 'lines',
+              title: 'Total Lines',
+              value: stats?.totalLines || 0,
+              icon: 'FileText',
+              color: 'orange',
+              trend: stats?.trends?.totalLines || '+',
+              description: 'Total lines compiled'
+            }
+          ].map((card) => {
+            const getIcon = (iconName: string) => {
+              switch (iconName) {
+                case 'Code': return Code;
+                case 'CheckCircle': return CheckCircle;
+                case 'Clock': return Clock;
+                case 'FileText': return FileText;
+                default: return Code;
+              }
+            };
+
+            const getColorClasses = (color: string) => {
+              switch (color) {
+                case 'purple':
+                  return {
+                    border: 'hover:border-purple-500/60',
+                    shadow: 'hover:shadow-purple-500/20',
+                    text: 'group-hover:text-purple-200',
+                    value: 'group-hover:text-purple-100',
+                    icon: 'text-purple-400 group-hover:text-purple-300',
+                    trend: 'text-purple-300',
+                    shimmer: 'via-purple-500/10'
+                  };
+                case 'green':
+                  return {
+                    border: 'hover:border-green-500/60',
+                    shadow: 'hover:shadow-green-500/20',
+                    text: 'group-hover:text-green-200',
+                    value: 'group-hover:text-green-100',
+                    icon: 'text-green-400 group-hover:text-green-300',
+                    trend: 'text-green-300',
+                    shimmer: 'via-green-500/10'
+                  };
+                case 'blue':
+                  return {
+                    border: 'hover:border-blue-500/60',
+                    shadow: 'hover:shadow-blue-500/20',
+                    text: 'group-hover:text-blue-200',
+                    value: 'group-hover:text-blue-100',
+                    icon: 'text-blue-400 group-hover:text-blue-300',
+                    trend: 'text-blue-300',
+                    shimmer: 'via-blue-500/10'
+                  };
+                case 'orange':
+                  return {
+                    border: 'hover:border-orange-500/60',
+                    shadow: 'hover:shadow-orange-500/20',
+                    text: 'group-hover:text-orange-200',
+                    value: 'group-hover:text-orange-100',
+                    icon: 'text-orange-400 group-hover:text-orange-300',
+                    trend: 'text-orange-300',
+                    shimmer: 'via-orange-500/10'
+                  };
+                default:
+                  return {
+                    border: 'hover:border-cyan-500/60',
+                    shadow: 'hover:shadow-cyan-500/20',
+                    text: 'group-hover:text-cyan-200',
+                    value: 'group-hover:text-cyan-100',
+                    icon: 'text-cyan-400 group-hover:text-cyan-300',
+                    trend: 'text-cyan-300',
+                    shimmer: 'via-cyan-500/10'
+                  };
+              }
+            };
+
+            const IconComponent = getIcon(card.icon);
+            const colors = getColorClasses(card.color);
+
+            return (
+              <Card 
+                key={card.id} 
+                className={`group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 ${colors.border} hover:shadow-2xl ${colors.shadow} hover:scale-[1.05] transition-all duration-500`}
+              >
+                {/* Shimmer Effect */}
+                <div className={`absolute inset-0 bg-gradient-to-r from-transparent ${colors.shimmer} to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out`}></div>
+                
+                {/* Glow Effect */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${colors.shimmer.replace('/10', '/5')} opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg`}></div>
+                
+                <CardContent className="pt-6 relative z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="space-y-1">
+                      <p className={`text-sm font-medium text-slate-300 ${colors.text} transition-colors duration-300`}>
+                        {card.title}
+                      </p>
+                      <p className={`text-xs text-slate-400 group-hover:text-slate-300 transition-colors duration-300`}>
+                        {card.description}
+                      </p>
+                    </div>
+                    <div className="relative">
+                      <IconComponent className={`h-8 w-8 ${colors.icon} transition-all duration-300 group-hover:scale-110`} />
+                      {/* Floating particles around icon */}
+                      <div className="absolute -top-1 -right-1 w-2 h-2 bg-white/20 rounded-full animate-ping"></div>
+                      <div className="absolute -bottom-1 -left-1 w-1 h-1 bg-white/30 rounded-full animate-pulse"></div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {/* Auto-shining value */}
+                    <div className="relative">
+                      <p className={`text-3xl font-black ${colors.value} transition-all duration-300 animate-pulse`}>
+                        {card.value}
+                      </p>
+                      {/* Shining overlay on value */}
+                      <div className={`absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out`}></div>
+                    </div>
+                    
+                    {/* Trend indicator */}
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className={`h-4 w-4 ${colors.trend}`} />
+                      <span className={`text-sm font-medium ${colors.trend}`}>
+                        {card.trend}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })
+        ) : (
+          // Fallback when stats is null
+          <div className="col-span-full">
+            <Card className="bg-slate-800/50 border-slate-700/50">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-2 text-slate-400">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <span>Loading statistics...</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+
       <div className="space-y-6">
-      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-purple-500/60 hover:shadow-2xl hover:shadow-purple-500/20 hover:scale-[1.01] transition-all duration-300">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-purple-500/60 hover:shadow-2xl hover:shadow-purple-500/20 hover:scale-[1.01] transition-all duration-300">
         {/* Shimmer Effect */}
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
         {/* Glow Effect */}
@@ -301,16 +567,42 @@ export function MetaCompiler() {
                   </div>
 
                   {compiledOutput && (
-                    <div className="flex gap-2">
-                      <Button variant="outline" className="flex-1 gap-2 bg-transparent">
-                        <Download className="h-4 w-4" />
-                        Download
-                      </Button>
-                      <Button variant="outline" className="gap-2 bg-transparent">
-                        <FileText className="h-4 w-4" />
-                        Export
-                      </Button>
-                    </div>
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            className="flex-1 gap-2 bg-transparent hover:bg-purple-500/10 hover:border-purple-500/50 transition-all duration-300"
+                            onClick={handleDownload}
+                          >
+                            <Download className="h-4 w-4" />
+                            Download
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            className="gap-2 bg-transparent hover:bg-purple-500/10 hover:border-purple-500/50 transition-all duration-300"
+                            onClick={handleExport}
+                          >
+                            <FileText className="h-4 w-4" />
+                            Export
+                          </Button>
+                        </div>
+                        {(downloadFeedback || exportFeedback) && (
+                          <div className="flex items-center gap-2 text-sm">
+                            {downloadFeedback && (
+                              <div className="flex items-center gap-1 text-green-400 animate-pulse">
+                                <CheckCircle className="h-4 w-4" />
+                                <span>{downloadFeedback}</span>
+                              </div>
+                            )}
+                            {exportFeedback && (
+                              <div className="flex items-center gap-1 text-green-400 animate-pulse">
+                                <CheckCircle className="h-4 w-4" />
+                                <span>{exportFeedback}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                   )}
                 </div>
               </div>
@@ -370,28 +662,28 @@ export function MetaCompiler() {
                 </Button>
               </div>
 
-              <div className="space-y-3">
+                <div className="space-y-3">
                 {compilationJobs.map((job) => (
                   <Card key={job.id}>
-                    <CardContent className="pt-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3">
+                      <CardContent className="pt-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-3">
                           {getStatusIcon(job.status)}
-                          <div>
+                            <div>
                             <p className="text-sm font-medium">{job.name}</p>
-                            <p className="text-xs text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                               {job.language} • {formatFileSize(job.inputSize)}
                               {job.outputSize && ` → ${formatFileSize(job.outputSize)}`}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                          <Badge variant="outline">{job.status}</Badge>
+                            <p className="text-xs text-muted-foreground mt-1">
+                            {formatDuration(job.startTime, job.endTime)}
                             </p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <Badge variant="outline">{job.status}</Badge>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {formatDuration(job.startTime, job.endTime)}
-                          </p>
-                        </div>
-                      </div>
 
                       {job.status === "compiling" && (
                         <div className="space-y-1 mb-3">
@@ -404,33 +696,33 @@ export function MetaCompiler() {
                       )}
 
                       {(job.errors.length > 0 || job.warnings.length > 0) && (
-                        <div className="space-y-2">
+                          <div className="space-y-2">
                           {job.errors.length > 0 && (
-                            <div>
-                              <p className="text-xs font-medium text-red-500 mb-1">Errors:</p>
+                              <div>
+                                <p className="text-xs font-medium text-red-500 mb-1">Errors:</p>
                               {job.errors.map((error, index) => (
-                                <p key={index} className="text-xs text-red-400">
-                                  {error}
-                                </p>
-                              ))}
-                            </div>
-                          )}
+                                  <p key={index} className="text-xs text-red-400">
+                                    {error}
+                                  </p>
+                                ))}
+                              </div>
+                            )}
                           {job.warnings.length > 0 && (
-                            <div>
-                              <p className="text-xs font-medium text-yellow-500 mb-1">Warnings:</p>
+                              <div>
+                                <p className="text-xs font-medium text-yellow-500 mb-1">Warnings:</p>
                               {job.warnings.map((warning, index) => (
-                                <p key={index} className="text-xs text-yellow-400">
-                                  {warning}
-                                </p>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                                  <p key={index} className="text-xs text-yellow-400">
+                                    {warning}
+                                  </p>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
             </TabsContent>
 
             <TabsContent value="settings" className="space-y-4">

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -10,7 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { SimpleModuleSection } from "@/components/ui/simple-module-section"
+import { usePromptEngine } from "@/hooks/use-prompt-engine"
+import { useWorkspace } from "@/hooks/use-workspace"
+import { useTemplates } from "@/hooks/use-templates"
+import { useWorkspaceStats } from "@/hooks/use-workspace-stats"
 import {
   MessageSquare,
   Zap,
@@ -28,6 +31,39 @@ import {
   CheckCircle,
   TrendingUp,
   Database,
+  Loader2,
+  AlertCircle,
+  Plus,
+  Search,
+  Filter,
+  MoreHorizontal,
+  Star,
+  Clock,
+  Users,
+  Activity,
+  BarChart,
+  PieChart,
+  LineChart,
+  Folder,
+  FolderOpen,
+  FolderPlus,
+  Palette,
+  Globe,
+  Bell,
+  Mail,
+  Monitor,
+  Calendar,
+  Award,
+  Lightbulb,
+  TrendingDown,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+  Edit,
+  Trash2,
+  Save,
+  Download,
+  Upload
 } from "lucide-react"
 
 interface PromptTemplate {
@@ -37,157 +73,227 @@ interface PromptTemplate {
   description: string
   template: string
   parameters: string[]
+  usage?: number
+  rating?: number
 }
 
 interface OptimizationResult {
+  id: string
   original: string
   optimized: string
   improvements: string[]
   score: number
-  timestamp: Date
+  timestamp: string
+  metrics: {
+    clarity: number
+    specificity: number
+    effectiveness: number
+    coherence: number
+    overall: number
+  }
 }
 
 export function PromptEngine() {
+  const {
+    metrics,
+    metricsLoading,
+    metricsError,
+    templates,
+    templatesLoading,
+    templatesError,
+    history,
+    historyLoading,
+    historyError,
+    workspace,
+    workspaceLoading,
+    workspaceError,
+    optimizePrompt,
+    refreshAll
+  } = usePromptEngine()
+
+  const {
+    workspaceData,
+    isLoading: workspaceDataLoading,
+    error: workspaceDataError,
+    createProject,
+    createCustomTemplate,
+    updateSettings,
+    refreshData: refreshWorkspaceData
+  } = useWorkspace()
+
+  const {
+    workspaceData: workspaceStats,
+    isLoading: workspaceStatsLoading,
+    error: workspaceStatsError,
+    refresh: refreshWorkspaceStats
+  } = useWorkspaceStats()
+
   const [prompt, setPrompt] = useState("")
   const [optimizedPrompt, setOptimizedPrompt] = useState("")
   const [isOptimizing, setIsOptimizing] = useState(false)
   const [optimizationType, setOptimizationType] = useState("clarity")
   const [temperature, setTemperature] = useState([0.7])
   const [maxTokens, setMaxTokens] = useState([1000])
-  const [optimizationHistory, setOptimizationHistory] = useState<OptimizationResult[]>([])
   const [selectedTemplate, setSelectedTemplate] = useState<PromptTemplate | null>(null)
   const [metaPromptMode, setMetaPromptMode] = useState(false)
   const [chainOfThought, setChainOfThought] = useState(false)
   const [fewShotExamples, setFewShotExamples] = useState<string[]>([])
   const [promptComplexity, setPromptComplexity] = useState("intermediate")
   const [domainSpecialization, setDomainSpecialization] = useState("general")
-  const [optimizationMetrics, setOptimizationMetrics] = useState({
-    clarity: 85,
-    specificity: 78,
-    effectiveness: 92,
-    coherence: 88,
+  const [copySuccess, setCopySuccess] = useState(false)
+  const [exportSuccess, setExportSuccess] = useState(false)
+  
+  // Template-related state
+  const [searchQuery, setSearchQuery] = useState("")
+  const [selectedCategory, setSelectedCategory] = useState("all")
+  const [selectedDifficulty, setSelectedDifficulty] = useState("all")
+  const [sortBy, setSortBy] = useState<"usage" | "rating" | "name" | "created">("usage")
+  
+  // Use templates hook
+  const {
+    templates: templateData,
+    categories,
+    isLoading: templateDataLoading,
+    error: templateDataError,
+    filters,
+    updateFilters,
+    searchTemplates,
+    filterByCategory,
+    filterByDifficulty,
+    sortTemplates,
+    useTemplate
+  } = useTemplates()
+
+  // Handle optimization
+  const handleOptimize = async () => {
+    if (!prompt.trim()) return
+    
+    setIsOptimizing(true)
+    try {
+      const result = await optimizePrompt(prompt, optimizationType)
+      if (result) {
+        setOptimizedPrompt(result.optimized)
+      }
+    } catch (error) {
+      console.error('Optimization failed:', error)
+    } finally {
+      setIsOptimizing(false)
+    }
+  }
+
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+      console.log('Text copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      // Fallback for older browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        setCopySuccess(true);
+        setTimeout(() => setCopySuccess(false), 2000);
+        console.log('Text copied to clipboard (fallback)');
+      } catch (fallbackErr) {
+        console.error('Fallback copy failed: ', fallbackErr);
+      }
+      document.body.removeChild(textArea);
+    }
+  };
+
+  const exportPrompt = () => {
+    if (!optimizedPrompt) return;
+    
+    const data = {
+      originalPrompt: prompt,
+      optimizedPrompt: optimizedPrompt,
+      optimizationType: optimizationType,
+      domainSpecialization: domainSpecialization,
+      score: Math.round(history[0]?.score || 0),
+      improvements: history[0]?.improvements || [],
+      timestamp: new Date().toISOString(),
+      metadata: {
+        clarity: Math.round(metrics?.clarity || 0),
+        specificity: Math.round(metrics?.specificity || 0),
+        effectiveness: Math.round(metrics?.effectiveness || 0),
+        coherence: Math.round(metrics?.coherence || 0)
+      }
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `optimized-prompt-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    setExportSuccess(true);
+    setTimeout(() => setExportSuccess(false), 2000);
+  };
+
+  // Filter templates based on current state
+  const filteredTemplates = templateData.filter(template => {
+    const matchesSearch = !searchQuery || 
+      template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (template.tags && Array.isArray(template.tags) && template.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase())))
+    
+    const matchesCategory = selectedCategory === "all" || template.category === selectedCategory
+    const matchesDifficulty = selectedDifficulty === "all" || template.difficulty === selectedDifficulty
+    
+    return matchesSearch && matchesCategory && matchesDifficulty
   })
 
-  const promptTemplates: PromptTemplate[] = [
-    {
-      id: "meta-prompt",
-      name: "Meta-Prompt Generator",
-      category: "Meta-Engineering",
-      description: "Generate prompts that create other prompts with specific characteristics",
-      template:
-        "Create a prompt that will generate {output_type} with the following characteristics: {characteristics}. The prompt should be {complexity_level} and optimized for {target_model}.",
-      parameters: ["output_type", "characteristics", "complexity_level", "target_model"],
-    },
-    {
-      id: "chain-of-thought",
-      name: "Chain of Thought Reasoning",
-      category: "Reasoning",
-      description: "Structure complex reasoning tasks with step-by-step thinking",
-      template:
-        "Let's think step by step about {problem}. First, identify the key components: {components}. Then, analyze each step: {analysis_steps}. Finally, synthesize the solution.",
-      parameters: ["problem", "components", "analysis_steps"],
-    },
-    {
-      id: "few-shot-learning",
-      name: "Few-Shot Learning Template",
-      category: "Learning",
-      description: "Provide examples to guide AI behavior and output format",
-      template:
-        "Here are examples of {task_type}:\n\nExample 1: {example_1}\nExample 2: {example_2}\nExample 3: {example_3}\n\nNow, apply this pattern to: {new_input}",
-      parameters: ["task_type", "example_1", "example_2", "example_3", "new_input"],
-    },
-    {
-      id: "code-gen",
-      name: "Code Generation",
-      category: "Development",
-      description: "Generate clean, efficient code with proper documentation",
-      template:
-        "Generate {language} code that {task}. Include comments and follow best practices. Consider edge cases and error handling.",
-      parameters: ["language", "task"],
-    },
-    {
-      id: "system-analysis",
-      name: "System Analysis",
-      category: "Technical",
-      description: "Analyze complex systems and provide architectural insights",
-      template:
-        "Analyze the {system_type} system with focus on {analysis_focus}. Consider scalability, performance, and maintainability. Provide recommendations for {improvement_areas}.",
-      parameters: ["system_type", "analysis_focus", "improvement_areas"],
-    },
-    {
-      id: "creative-writing",
-      name: "Creative Writing",
-      category: "Content",
-      description: "Create engaging creative content with specific style and tone",
-      template:
-        "Write a {content_type} about {topic} in a {tone} tone. Target audience: {audience}. Include {specific_elements} and maintain {style_guidelines}.",
-      parameters: ["content_type", "topic", "tone", "audience", "specific_elements", "style_guidelines"],
-    },
-  ]
-
-  const handleOptimize = async () => {
-    setIsOptimizing(true)
-
-    setTimeout(() => {
-      const improvements = [
-        "Enhanced clarity and specificity",
-        "Added contextual framing",
-        "Improved instruction structure",
-        "Added error handling guidelines",
-        "Optimized for better AI understanding",
-        "Integrated domain-specific knowledge",
-        "Added performance benchmarks",
-        "Enhanced output formatting",
-      ]
-
-      let optimized = prompt
-
-      // Apply meta-prompt enhancement
-      if (metaPromptMode) {
-        optimized = `[META-PROMPT MODE ACTIVATED]\n\nYou are an expert prompt engineer. Your task is to execute the following prompt with maximum effectiveness:\n\n${prompt}\n\nApproach this systematically:\n1. Understand the core objective\n2. Identify key requirements\n3. Apply domain expertise\n4. Validate your reasoning\n5. Provide comprehensive output\n\nOptimization Level: ${optimizationType.toUpperCase()}`
+  // Handle template selection
+  const handleTemplateSelection = async (template: any) => {
+    try {
+      // If template has parameters, show a modal or form to fill them
+      if (template.parameters && template.parameters.length > 0) {
+        // For now, just use the template as-is
+        setPrompt(template.template)
+      } else {
+        setPrompt(template.template)
       }
-
-      // Apply chain of thought
-      if (chainOfThought) {
-        optimized += `\n\n[CHAIN OF THOUGHT REASONING]\nLet's approach this step by step:\n1. First, analyze the problem\n2. Break down into components\n3. Consider each element carefully\n4. Synthesize the solution\n5. Validate the approach`
-      }
-
-      // Add domain specialization
-      if (domainSpecialization !== "general") {
-        optimized += `\n\n[DOMAIN SPECIALIZATION: ${domainSpecialization.toUpperCase()}]\nApply specialized knowledge and best practices from the ${domainSpecialization} domain.`
-      }
-
-      const result: OptimizationResult = {
-        original: prompt,
-        optimized,
-        improvements: improvements.slice(0, Math.floor(Math.random() * 4) + 4),
-        score: Math.floor(Math.random() * 15) + 85, // 85-100 score
-        timestamp: new Date(),
-      }
-
-      setOptimizedPrompt(optimized)
-      setOptimizationHistory((prev) => [result, ...prev.slice(0, 9)])
-
-      // Update metrics
-      setOptimizationMetrics({
-        clarity: Math.floor(Math.random() * 20) + 80,
-        specificity: Math.floor(Math.random() * 20) + 75,
-        effectiveness: Math.floor(Math.random() * 15) + 85,
-        coherence: Math.floor(Math.random() * 20) + 80,
-      })
-
-      setIsOptimizing(false)
-    }, 2000)
-  }
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text)
-  }
-
-  const handleTemplateSelection = () => {
-    if (selectedTemplate) {
-      setPrompt(selectedTemplate.template)
+      
+      // Update usage count by calling the use template API
+      await useTemplate(template.id, {})
+    } catch (error) {
+      console.error('Error using template:', error)
     }
+  }
+
+  // Handle search
+  const handleSearch = (query: string) => {
+    setSearchQuery(query)
+    searchTemplates(query)
+  }
+
+  // Handle category filter
+  const handleCategoryChange = (category: string) => {
+    setSelectedCategory(category)
+    filterByCategory(category)
+  }
+
+  // Handle difficulty filter
+  const handleDifficultyChange = (difficulty: string) => {
+    setSelectedDifficulty(difficulty)
+    filterByDifficulty(difficulty)
+  }
+
+  // Handle sort change
+  const handleSortChange = (sort: "usage" | "rating" | "name" | "created") => {
+    setSortBy(sort)
+    sortTemplates(sort, "desc")
   }
 
   return (
@@ -203,8 +309,8 @@ export function PromptEngine() {
           </h1>
         </div>
         <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
-          Meta-prompt engineering with advanced optimization and reasoning capabilities
-        </p>
+            Meta-prompt engineering with advanced optimization and reasoning capabilities
+          </p>
         <div className="flex items-center justify-center gap-2">
           <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
           <span className="text-sm text-green-400 font-medium">Active</span>
@@ -217,13 +323,13 @@ export function PromptEngine() {
       {/* Action Buttons */}
       <div className="flex gap-3 mb-6">
         <Button className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white shadow-lg hover:shadow-cyan-500/25 transition-all duration-300" onClick={handleOptimize}>
-          <Wand2 className="w-4 h-4 mr-2" />
-          Auto-Optimize
-        </Button>
+            <Wand2 className="w-4 h-4 mr-2" />
+            Auto-Optimize
+          </Button>
         <Button variant="outline" className="border-slate-700 text-slate-200 bg-slate-800/50 hover:bg-slate-700/50 hover:border-cyan-500/50 transition-all duration-300">
-          <Database className="w-4 h-4 mr-2" />
-          Prompt Library
-        </Button>
+            <Database className="w-4 h-4 mr-2" />
+            Prompt Library
+          </Button>
       </div>
 
       {/* Enhanced Metrics Grid */}
@@ -233,20 +339,44 @@ export function PromptEngine() {
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-green-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
           {/* Glow Effect */}
           <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
-          <CardHeader className="pb-3 relative z-10">
-            <CardTitle className="text-sm text-green-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-lg flex items-center justify-center border border-green-500/30 group-hover:from-green-500/40 group-hover:to-emerald-500/40 group-hover:border-green-400/60 group-hover:shadow-lg group-hover:shadow-green-500/30 group-hover:scale-110 transition-all duration-300">
-                <Target className="w-4 h-4 text-green-300 group-hover:text-green-100 group-hover:scale-110 transition-all duration-300" />
+          <CardHeader className="pb-4 relative z-10">
+            <CardTitle className="text-sm text-green-300 flex items-center gap-3 font-semibold">
+              <div className="w-10 h-10 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-xl flex items-center justify-center border border-green-500/30 group-hover:from-green-500/40 group-hover:to-emerald-500/40 group-hover:border-green-400/60 group-hover:shadow-lg group-hover:shadow-green-500/30 group-hover:scale-110 transition-all duration-300">
+                <Target className="w-5 h-5 text-green-300 group-hover:text-green-100 group-hover:scale-110 transition-all duration-300" />
               </div>
+              <div className="flex flex-col">
+                <span className="text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-400">
               Clarity Score
+                </span>
+                <span className="text-xs text-green-400/70 font-medium">
+                  AI Understanding
+                </span>
+              </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="relative z-10">
-            <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-              {optimizationMetrics.clarity}%
+          <CardContent className="relative z-10 space-y-4">
+            <div className="text-4xl font-black text-green-300 group-hover:scale-110 transition-transform duration-300 text-center">
+              {metricsLoading ? (
+                <Loader2 className="w-10 h-10 animate-spin mx-auto" />
+              ) : metricsError ? (
+                <AlertCircle className="w-10 h-10 text-red-400 mx-auto" />
+              ) : (
+                <span className="bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">
+                  {Math.round(metrics?.clarity || 0)}%
+                </span>
+              )}
             </div>
-            <div className="text-xs text-slate-400 mb-2 group-hover:text-green-200 transition-colors duration-300">+2% from last week</div>
-            <p className="text-xs text-slate-400 group-hover:text-green-100 transition-colors duration-300">Prompt clarity and readability</p>
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-green-500/10 rounded-full border border-green-500/20 group-hover:bg-green-500/20 group-hover:border-green-400/40 transition-all duration-300">
+                <TrendingUp className="w-3 h-3 text-green-400" />
+                <span className="text-xs font-semibold text-green-300 group-hover:text-green-200 transition-colors duration-300">
+                  {metrics?.trends?.clarity || '+'} from last week
+                </span>
+              </div>
+              <p className="text-sm text-slate-300 group-hover:text-green-100 transition-colors duration-300 font-medium leading-relaxed">
+                Measures how clearly and understandably your prompts communicate intent to AI systems
+              </p>
+            </div>
           </CardContent>
         </Card>
 
@@ -255,20 +385,44 @@ export function PromptEngine() {
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-orange-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
           {/* Glow Effect */}
           <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-amber-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
-          <CardHeader className="pb-3 relative z-10">
-            <CardTitle className="text-sm text-orange-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-amber-500/20 rounded-lg flex items-center justify-center border border-orange-500/30 group-hover:from-orange-500/40 group-hover:to-amber-500/40 group-hover:border-orange-400/60 group-hover:shadow-lg group-hover:shadow-orange-500/30 group-hover:scale-110 transition-all duration-300">
-                <Layers className="w-4 h-4 text-orange-300 group-hover:text-orange-100 group-hover:scale-110 transition-all duration-300" />
+          <CardHeader className="pb-4 relative z-10">
+            <CardTitle className="text-sm text-orange-300 flex items-center gap-3 font-semibold">
+              <div className="w-10 h-10 bg-gradient-to-br from-orange-500/20 to-amber-500/20 rounded-xl flex items-center justify-center border border-orange-500/30 group-hover:from-orange-500/40 group-hover:to-amber-500/40 group-hover:border-orange-400/60 group-hover:shadow-lg group-hover:shadow-orange-500/30 group-hover:scale-110 transition-all duration-300">
+                <Layers className="w-5 h-5 text-orange-300 group-hover:text-orange-100 group-hover:scale-110 transition-all duration-300" />
               </div>
+              <div className="flex flex-col">
+                <span className="text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-400">
               Specificity
+                </span>
+                <span className="text-xs text-orange-400/70 font-medium">
+                  Detail & Precision
+                </span>
+              </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="relative z-10">
-            <div className="text-3xl font-bold text-orange-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-              {optimizationMetrics.specificity}%
+          <CardContent className="relative z-10 space-y-4">
+            <div className="text-4xl font-black text-orange-300 group-hover:scale-110 transition-transform duration-300 text-center">
+              {metricsLoading ? (
+                <Loader2 className="w-10 h-10 animate-spin mx-auto" />
+              ) : metricsError ? (
+                <AlertCircle className="w-10 h-10 text-red-400 mx-auto" />
+              ) : (
+                <span className="bg-gradient-to-r from-orange-400 to-amber-400 bg-clip-text text-transparent">
+                  {Math.round(metrics?.specificity || 0)}%
+                </span>
+              )}
             </div>
-            <div className="text-xs text-slate-400 mb-2 group-hover:text-orange-200 transition-colors duration-300">+1% from last week</div>
-            <p className="text-xs text-slate-400 group-hover:text-orange-100 transition-colors duration-300">Level of detail and precision</p>
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-500/10 rounded-full border border-orange-500/20 group-hover:bg-orange-500/20 group-hover:border-orange-400/40 transition-all duration-300">
+                <TrendingUp className="w-3 h-3 text-orange-400" />
+                <span className="text-xs font-semibold text-orange-300 group-hover:text-orange-200 transition-colors duration-300">
+                  {metrics?.trends?.specificity || '+'} from last week
+                </span>
+              </div>
+              <p className="text-sm text-slate-300 group-hover:text-orange-100 transition-colors duration-300 font-medium leading-relaxed">
+                Evaluates the level of detail and precision in your prompt instructions
+              </p>
+            </div>
           </CardContent>
         </Card>
 
@@ -277,20 +431,44 @@ export function PromptEngine() {
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
           {/* Glow Effect */}
           <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
-          <CardHeader className="pb-3 relative z-10">
-            <CardTitle className="text-sm text-blue-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-lg flex items-center justify-center border border-blue-500/30 group-hover:from-blue-500/40 group-hover:to-cyan-500/40 group-hover:border-blue-400/60 group-hover:shadow-lg group-hover:shadow-blue-500/30 group-hover:scale-110 transition-all duration-300">
-                <TrendingUp className="w-4 h-4 text-blue-300 group-hover:text-blue-100 group-hover:scale-110 transition-all duration-300" />
+          <CardHeader className="pb-4 relative z-10">
+            <CardTitle className="text-sm text-blue-300 flex items-center gap-3 font-semibold">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-xl flex items-center justify-center border border-blue-500/30 group-hover:from-blue-500/40 group-hover:to-cyan-500/40 group-hover:border-blue-400/60 group-hover:shadow-lg group-hover:shadow-blue-500/30 group-hover:scale-110 transition-all duration-300">
+                <TrendingUp className="w-5 h-5 text-blue-300 group-hover:text-blue-100 group-hover:scale-110 transition-all duration-300" />
               </div>
+              <div className="flex flex-col">
+                <span className="text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">
               Effectiveness
+                </span>
+                <span className="text-xs text-blue-400/70 font-medium">
+                  Performance Impact
+                </span>
+              </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="relative z-10">
-            <div className="text-3xl font-bold text-blue-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-              {optimizationMetrics.effectiveness}%
+          <CardContent className="relative z-10 space-y-4">
+            <div className="text-4xl font-black text-blue-300 group-hover:scale-110 transition-transform duration-300 text-center">
+              {metricsLoading ? (
+                <Loader2 className="w-10 h-10 animate-spin mx-auto" />
+              ) : metricsError ? (
+                <AlertCircle className="w-10 h-10 text-red-400 mx-auto" />
+              ) : (
+                <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+                  {Math.round(metrics?.effectiveness || 0)}%
+                </span>
+              )}
             </div>
-            <div className="text-xs text-slate-400 mb-2 group-hover:text-blue-200 transition-colors duration-300">+3% from last week</div>
-            <p className="text-xs text-slate-400 group-hover:text-blue-100 transition-colors duration-300">Expected performance impact</p>
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-500/10 rounded-full border border-blue-500/20 group-hover:bg-blue-500/20 group-hover:border-blue-400/40 transition-all duration-300">
+                <TrendingUp className="w-3 h-3 text-blue-400" />
+                <span className="text-xs font-semibold text-blue-300 group-hover:text-blue-200 transition-colors duration-300">
+                  {metrics?.trends?.effectiveness || '+'} from last week
+                </span>
+              </div>
+              <p className="text-sm text-slate-300 group-hover:text-blue-100 transition-colors duration-300 font-medium leading-relaxed">
+                Predicts the expected performance impact and success rate of your prompts
+              </p>
+            </div>
           </CardContent>
         </Card>
 
@@ -299,20 +477,44 @@ export function PromptEngine() {
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
           {/* Glow Effect */}
           <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
-          <CardHeader className="pb-3 relative z-10">
-            <CardTitle className="text-sm text-purple-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-lg flex items-center justify-center border border-purple-500/30 group-hover:from-purple-500/40 group-hover:to-pink-500/40 group-hover:border-purple-400/60 group-hover:shadow-lg group-hover:shadow-purple-500/30 group-hover:scale-110 transition-all duration-300">
-                <CheckCircle className="w-4 h-4 text-purple-300 group-hover:text-purple-100 group-hover:scale-110 transition-all duration-300" />
+          <CardHeader className="pb-4 relative z-10">
+            <CardTitle className="text-sm text-purple-300 flex items-center gap-3 font-semibold">
+              <div className="w-10 h-10 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-xl flex items-center justify-center border border-purple-500/30 group-hover:from-purple-500/40 group-hover:to-pink-500/40 group-hover:border-purple-400/60 group-hover:shadow-lg group-hover:shadow-purple-500/30 group-hover:scale-110 transition-all duration-300">
+                <CheckCircle className="w-5 h-5 text-purple-300 group-hover:text-purple-100 group-hover:scale-110 transition-all duration-300" />
               </div>
+              <div className="flex flex-col">
+                <span className="text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
               Coherence
+                </span>
+                <span className="text-xs text-purple-400/70 font-medium">
+                  Logic & Flow
+                </span>
+              </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="relative z-10">
-            <div className="text-3xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-              {optimizationMetrics.coherence}%
+          <CardContent className="relative z-10 space-y-4">
+            <div className="text-4xl font-black text-purple-300 group-hover:scale-110 transition-transform duration-300 text-center">
+              {metricsLoading ? (
+                <Loader2 className="w-10 h-10 animate-spin mx-auto" />
+              ) : metricsError ? (
+                <AlertCircle className="w-10 h-10 text-red-400 mx-auto" />
+              ) : (
+                <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  {Math.round(metrics?.coherence || 0)}%
+                </span>
+              )}
             </div>
-            <div className="text-xs text-slate-400 mb-2 group-hover:text-purple-200 transition-colors duration-300">+2% from last week</div>
-            <p className="text-xs text-slate-400 group-hover:text-purple-100 transition-colors duration-300">Logical flow and consistency</p>
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-purple-500/10 rounded-full border border-purple-500/20 group-hover:bg-purple-500/20 group-hover:border-purple-400/40 transition-all duration-300">
+                <TrendingUp className="w-3 h-3 text-purple-400" />
+                <span className="text-xs font-semibold text-purple-300 group-hover:text-purple-200 transition-colors duration-300">
+                  {metrics?.trends?.coherence || '+'} from last week
+                </span>
+              </div>
+              <p className="text-sm text-slate-300 group-hover:text-purple-100 transition-colors duration-300 font-medium leading-relaxed">
+                Assesses the logical flow and consistency of your prompt structure
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -337,7 +539,7 @@ export function PromptEngine() {
         </CardHeader>
         <CardContent className="relative z-10">
           <Tabs defaultValue="optimize" className="space-y-4">
-            <TabsList className="bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-cyan-500/30 transition-all duration-300">
+            <TabsList className="grid w-full grid-cols-6 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-cyan-500/30 transition-all duration-300">
               <TabsTrigger
                 value="optimize"
                 className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
@@ -349,6 +551,12 @@ export function PromptEngine() {
                 className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
               >
                 Templates
+              </TabsTrigger>
+              <TabsTrigger
+                value="workspace"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Workspace
               </TabsTrigger>
               <TabsTrigger
                 value="advanced"
@@ -471,15 +679,23 @@ export function PromptEngine() {
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
-                          className="flex-1 gap-2 bg-transparent border-slate-700 text-slate-200"
+                          className={`flex-1 gap-2 bg-transparent border-slate-700 text-slate-200 transition-all duration-300 ${
+                            copySuccess ? 'border-green-500 text-green-400 bg-green-500/10' : 'hover:border-cyan-500 hover:text-cyan-400'
+                          }`}
                           onClick={() => copyToClipboard(optimizedPrompt)}
                         >
-                          <Copy className="h-4 w-4" />
-                          Copy Optimized
+                          {copySuccess ? <CheckCircle className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          {copySuccess ? 'Copied!' : 'Copy Optimized'}
                         </Button>
-                        <Button variant="outline" className="gap-2 bg-transparent border-slate-700 text-slate-200">
-                          <FileText className="h-4 w-4" />
-                          Export
+                        <Button 
+                          variant="outline" 
+                          className={`gap-2 bg-transparent border-slate-700 text-slate-200 transition-all duration-300 ${
+                            exportSuccess ? 'border-green-500 text-green-400 bg-green-500/10' : 'hover:border-cyan-500 hover:text-cyan-400'
+                          }`}
+                          onClick={exportPrompt}
+                        >
+                          {exportSuccess ? <CheckCircle className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                          {exportSuccess ? 'Exported!' : 'Export'}
                         </Button>
                       </div>
 
@@ -488,9 +704,9 @@ export function PromptEngine() {
                           <BarChart3 className="h-4 w-4 text-cyan-400" />
                           <span className="text-sm font-medium text-slate-200">Optimization Score</span>
                         </div>
-                        <div className="text-2xl font-bold text-cyan-300">{optimizationHistory[0]?.score || 0}%</div>
+                        <div className="text-2xl font-bold text-cyan-300">{Math.round(history[0]?.score || 0)}%</div>
                         <div className="text-xs text-slate-400 mt-1">
-                          {optimizationHistory[0]?.improvements.slice(0, 2).join(", ")}
+                          {history[0]?.improvements.slice(0, 2).join(", ")}
                         </div>
                       </div>
                     </div>
@@ -499,55 +715,575 @@ export function PromptEngine() {
               </div>
             </TabsContent>
 
-            <TabsContent value="templates" className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-white">Prompt Templates</h3>
-                <Button variant="outline" size="sm" className="gap-2 bg-transparent border-slate-700 text-slate-200">
-                  <Sparkles className="h-4 w-4" />
-                  Create Template
-                </Button>
+            <TabsContent value="templates" className="space-y-6">
+              {/* Enhanced Header */}
+              <div className="text-center space-y-4">
+                <div className="flex items-center justify-center gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl flex items-center justify-center border border-purple-500/30 shadow-lg shadow-purple-500/20">
+                    <Sparkles className="w-6 h-6 text-purple-300" />
+                  </div>
+                  <h3 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-cyan-600 animate-pulse">
+                    Prompt Templates
+                  </h3>
+                </div>
+                <p className="text-lg text-slate-300 font-medium max-w-2xl mx-auto">
+                  Professional templates for every use case. Choose from our curated collection or create your own.
+                </p>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {promptTemplates.map((template) => (
+              {/* Filters and Search */}
+              <Card className="bg-slate-800/30 border-slate-700">
+                <CardContent className="pt-6">
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block text-slate-200">Search Templates</label>
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <Input
+                          placeholder="Search by name, description, or tags..."
+                          value={searchQuery}
+                          onChange={(e) => handleSearch(e.target.value)}
+                          className="pl-10 bg-slate-700/50 border-slate-600 text-white"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium mb-2 block text-slate-200">Category</label>
+                      <Select value={selectedCategory} onValueChange={handleCategoryChange}>
+                        <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Categories</SelectItem>
+                          {categories.map((category) => (
+                            <SelectItem key={category.name} value={category.name}>
+                              {category.name} ({category.count})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium mb-2 block text-slate-200">Difficulty</label>
+                      <Select value={selectedDifficulty} onValueChange={handleDifficultyChange}>
+                        <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Levels</SelectItem>
+                          <SelectItem value="Beginner">Beginner</SelectItem>
+                          <SelectItem value="Intermediate">Intermediate</SelectItem>
+                          <SelectItem value="Advanced">Advanced</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium mb-2 block text-slate-200">Sort By</label>
+                      <Select value={sortBy} onValueChange={handleSortChange}>
+                        <SelectTrigger className="bg-slate-700/50 border-slate-600 text-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="usage">Most Used</SelectItem>
+                          <SelectItem value="rating">Highest Rated</SelectItem>
+                          <SelectItem value="name">Name A-Z</SelectItem>
+                          <SelectItem value="created">Newest</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Templates Grid */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {templateDataLoading ? (
+                  <div className="col-span-full flex items-center justify-center py-12">
+                    <div className="text-center space-y-4">
+                      <Loader2 className="w-12 h-12 animate-spin text-purple-400 mx-auto" />
+                      <p className="text-slate-300 text-lg">Loading templates...</p>
+                    </div>
+                  </div>
+                ) : (templateDataError || templatesError) ? (
+                  <div className="col-span-full flex items-center justify-center py-12">
+                    <div className="text-center space-y-4">
+                      <AlertCircle className="w-12 h-12 text-yellow-400 mx-auto" />
+                      <p className="text-yellow-400 text-lg">Using Offline Templates</p>
+                      <p className="text-slate-400 text-sm">Backend service unavailable, showing cached templates</p>
+                      <Button onClick={() => window.location.reload()} variant="outline" className="mt-4">
+                        Retry Connection
+                      </Button>
+                    </div>
+                  </div>
+                ) : filteredTemplates.length === 0 ? (
+                  <div className="col-span-full flex items-center justify-center py-12">
+                    <div className="text-center space-y-4">
+                      <Search className="w-12 h-12 text-slate-400 mx-auto" />
+                      <p className="text-slate-300 text-lg">No templates found</p>
+                      <p className="text-slate-400">Try adjusting your filters or search terms</p>
+                    </div>
+                  </div>
+                ) : (
+                  filteredTemplates.map((template) => (
                   <Card
                     key={template.id}
-                    className="cursor-pointer hover:border-cyan-500/50 transition-colors bg-slate-800/30 border-slate-700"
-                  >
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-base text-white">{template.name}</CardTitle>
-                        <Badge variant="outline" className="border-slate-600 text-slate-300">
+                      className="group relative bg-slate-800/30 border-slate-700/50 hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/10 transition-all duration-300"
+                    >
+                      <CardContent className="p-6">
+                        <div className="space-y-4">
+                          {/* Header */}
+                          <div className="space-y-2">
+                            <div className="flex items-start justify-between">
+                              <h3 className="text-lg font-semibold text-slate-100 group-hover:text-purple-100 transition-colors duration-300">
+                                {template.name}
+                              </h3>
+                              <div className="flex items-center gap-1">
+                                <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                                <span className="text-sm text-yellow-300">{template.rating}</span>
+                              </div>
+                            </div>
+                            <p className="text-sm text-slate-400 group-hover:text-slate-300 transition-colors duration-300 line-clamp-2">
+                              {template.description}
+                            </p>
+                          </div>
+
+                          {/* Category and Difficulty */}
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-xs border-purple-500/30 text-purple-300">
                           {template.category}
                         </Badge>
+                            <Badge 
+                              variant="outline" 
+                              className={`text-xs ${
+                                template.difficulty === 'Beginner' ? 'border-green-500/30 text-green-300' :
+                                template.difficulty === 'Intermediate' ? 'border-yellow-500/30 text-yellow-300' :
+                                'border-red-500/30 text-red-300'
+                              }`}
+                            >
+                              {template.difficulty}
+                            </Badge>
+                            {template.isOfficial && (
+                              <Badge className="text-xs bg-green-500/20 text-green-300 border-green-500/30">
+                                Official
+                              </Badge>
+                            )}
                       </div>
-                      <CardDescription className="text-sm text-slate-300">{template.description}</CardDescription>
+
+                          {/* Template Preview */}
+                          <div className="bg-slate-900/40 rounded-lg p-3 border border-slate-700/30 group-hover:border-purple-500/20 transition-colors duration-300">
+                            <p className="text-xs text-slate-300 group-hover:text-slate-200 transition-colors duration-300 line-clamp-3 font-mono">
+                              {template.template.substring(0, 100)}...
+                            </p>
+                          </div>
+
+                          {/* Stats */}
+                          <div className="flex items-center justify-between text-xs text-slate-400">
+                            <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-1">
+                                <Activity className="w-3 h-3" />
+                                <span>{template.usage} uses</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                <span>{new Date(template.updatedAt).toLocaleDateString()}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Use Template Button */}
+                          <Button
+                            onClick={() => handleTemplateSelection(template)}
+                            size="sm"
+                            className="w-full bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 hover:text-purple-100 border border-purple-500/30 hover:border-purple-400/50 transition-all duration-300"
+                          >
+                            <Wand2 className="w-4 h-4 mr-2" />
+                            Use Template
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+
+              {/* Create Template Button */}
+              <div className="text-center">
+                <Button 
+                  variant="outline" 
+                  size="lg" 
+                  className="gap-3 bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-purple-500/30 text-purple-200 hover:from-purple-600/30 hover:to-pink-600/30 hover:border-purple-400/50 hover:text-purple-100 transition-all duration-300"
+                >
+                  <Sparkles className="w-5 h-5" />
+                  Create Custom Template
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="workspace" className="space-y-6">
+              {/* Workspace Overview */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-cyan-500/80 hover:shadow-2xl hover:shadow-cyan-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                  
+                  {/* Glow Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br via-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                  
+                  <CardHeader className="pb-3 relative z-10">
+                    <CardTitle className="text-sm text-slate-300 group-hover:text-cyan-200 transition-colors duration-300">
+                      Active Prompts
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="text-2xl font-bold text-cyan-300 mb-2 group-hover:scale-110 transition-transform duration-300 animate-pulse">
+                      {workspaceStatsLoading ? (
+                        <Loader2 className="w-8 h-8 animate-spin" />
+                      ) : workspaceStatsError ? (
+                        <AlertCircle className="w-8 h-8 text-red-400" />
+                      ) : (
+                        workspaceStats?.stats?.activePrompts || 0
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 group-hover:text-cyan-300/80 transition-colors duration-300">Currently processing</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-orange-500/80 hover:shadow-2xl hover:shadow-orange-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-orange-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                  
+                  {/* Glow Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br via-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                  
+                  <CardHeader className="pb-3 relative z-10">
+                    <CardTitle className="text-sm text-slate-300 group-hover:text-orange-200 transition-colors duration-300">
+                      Total Optimizations
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="text-2xl font-bold text-orange-300 mb-2 group-hover:scale-110 transition-transform duration-300 animate-pulse">
+                      {workspaceStatsLoading ? (
+                        <Loader2 className="w-8 h-8 animate-spin" />
+                      ) : workspaceStatsError ? (
+                        <AlertCircle className="w-8 h-8 text-red-400" />
+                      ) : (
+                        workspaceStats?.stats?.totalOptimizations || 0
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 group-hover:text-orange-300/80 transition-colors duration-300">All time</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-blue-500/80 hover:shadow-2xl hover:shadow-blue-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                  
+                  {/* Glow Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br via-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                  
+                  <CardHeader className="pb-3 relative z-10">
+                    <CardTitle className="text-sm text-slate-300 group-hover:text-blue-200 transition-colors duration-300">
+                      Average Score
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="text-2xl font-bold text-blue-300 mb-2 group-hover:scale-110 transition-transform duration-300 animate-pulse">
+                      {workspaceStatsLoading ? (
+                        <Loader2 className="w-8 h-8 animate-spin" />
+                      ) : workspaceStatsError ? (
+                        <AlertCircle className="w-8 h-8 text-red-400" />
+                      ) : (
+                        `${Math.round(workspaceStats?.stats?.averageScore || 0)}%`
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 group-hover:text-blue-300/80 transition-colors duration-300">Optimization quality</p>
+                  </CardContent>
+                </Card>
+
+                <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-purple-500/80 hover:shadow-2xl hover:shadow-purple-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                  
+                  {/* Glow Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br via-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                  
+                  <CardHeader className="pb-3 relative z-10">
+                    <CardTitle className="text-sm text-slate-300 group-hover:text-purple-200 transition-colors duration-300">
+                      Templates Used
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="text-2xl font-bold text-purple-300 mb-2 group-hover:scale-110 transition-transform duration-300 animate-pulse">
+                      {workspaceStatsLoading ? (
+                        <Loader2 className="w-8 h-8 animate-spin" />
+                      ) : workspaceStatsError ? (
+                        <AlertCircle className="w-8 h-8 text-red-400" />
+                      ) : (
+                        workspaceStats?.stats?.templatesUsed || 0
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 group-hover:text-purple-300/80 transition-colors duration-300">This session</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Workspace Projects */}
+              <Card className="bg-slate-800/30 border-slate-700">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <Folder className="w-5 h-5 text-cyan-400" />
+                      Workspace Projects
+                    </CardTitle>
+                    <Button 
+                      size="sm" 
+                      className="bg-cyan-600 hover:bg-cyan-700 text-white"
+                      onClick={() => {/* Handle create project */}}
+                    >
+                      <FolderPlus className="w-4 h-4 mr-2" />
+                      New Project
+                    </Button>
+                  </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="space-y-3">
-                        <div className="text-sm font-mono bg-slate-900/50 p-2 rounded text-xs text-slate-300 border border-slate-700">
-                          {template.template.substring(0, 100)}...
+                  {workspaceDataLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+                      <span className="ml-2 text-slate-300">Loading projects...</span>
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {template.parameters.map((param) => (
-                            <Badge key={param} variant="outline" className="text-xs border-slate-600 text-slate-400">
-                              {param}
+                  ) : workspaceDataError ? (
+                    <div className="flex items-center justify-center py-8">
+                      <AlertCircle className="w-8 h-8 text-red-400" />
+                      <span className="ml-2 text-red-400">Failed to load projects</span>
+                    </div>
+                  ) : workspaceData?.projects?.length ? (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {workspaceData.projects.map((project) => (
+                        <Card key={project.id} className="bg-slate-700/30 border-slate-600 hover:border-cyan-500/50 transition-all duration-300">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between">
+                              <CardTitle className="text-sm text-white flex items-center gap-2">
+                                <FolderOpen className="w-4 h-4 text-cyan-400" />
+                                {project.name}
+                              </CardTitle>
+                              <Badge 
+                                variant="outline" 
+                                className={`text-xs ${
+                                  project.status === 'active' 
+                                    ? 'border-green-500/30 text-green-300' 
+                                    : project.status === 'draft'
+                                    ? 'border-yellow-500/30 text-yellow-300'
+                                    : 'border-gray-500/30 text-gray-300'
+                                }`}
+                              >
+                                {project.status}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-slate-400">{project.description}</p>
+                          </CardHeader>
+                          <CardContent className="pt-0">
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-slate-400">Prompts</span>
+                                <span className="text-white">{project.promptCount}</span>
+                              </div>
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-slate-400">Avg Score</span>
+                                <span className="text-cyan-300">{Math.round(project.averageScore)}%</span>
+                              </div>
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {project.tags.map((tag) => (
+                                  <Badge key={tag} variant="outline" className="text-xs border-slate-500/30 text-slate-300">
+                                    {tag}
                             </Badge>
                           ))}
                         </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <Folder className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+                      <p className="text-slate-400 mb-4">No projects yet</p>
                         <Button
-                          variant="outline"
                           size="sm"
-                          className="w-full bg-transparent border-slate-700 text-slate-200 hover:bg-cyan-600/20"
-                          onClick={() => setSelectedTemplate(template)}
+                        className="bg-cyan-600 hover:bg-cyan-700 text-white"
+                        onClick={() => {/* Handle create project */}}
                         >
-                          Use Template
+                        <FolderPlus className="w-4 h-4 mr-2" />
+                        Create Your First Project
                         </Button>
                       </div>
+                  )}
                     </CardContent>
                   </Card>
+
+              {/* Analytics & Insights */}
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card className="bg-slate-800/30 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <BarChart3 className="w-5 h-5 text-cyan-400" />
+                      Performance Analytics
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {workspaceData?.analytics ? (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div className="text-2xl font-bold text-cyan-300">
+                              {workspaceData.analytics.overview.totalProjects}
+                            </div>
+                            <div className="text-xs text-slate-400">Total Projects</div>
+                          </div>
+                          <div className="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div className="text-2xl font-bold text-green-300">
+                              {workspaceData.analytics.overview.activeProjects}
+                            </div>
+                            <div className="text-xs text-slate-400">Active Projects</div>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-slate-400">Optimization Rate</span>
+                            <span className="text-cyan-300">{workspaceData.analytics.overview.optimizationRate}%</span>
+                          </div>
+                          <Progress 
+                            value={workspaceData.analytics.overview.optimizationRate} 
+                            className="h-2"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-4">
+                        <Loader2 className="w-6 h-6 animate-spin text-cyan-400 mx-auto" />
+                        <p className="text-slate-400 mt-2">Loading analytics...</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-slate-800/30 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <Lightbulb className="w-5 h-5 text-yellow-400" />
+                      AI Insights
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {workspaceData?.analytics?.insights?.length ? (
+                      <div className="space-y-3">
+                        {workspaceData.analytics.insights.map((insight, index) => (
+                          <div key={index} className="flex items-start gap-3 p-3 bg-slate-700/30 rounded-lg">
+                            <div className={`w-2 h-2 rounded-full mt-2 ${
+                              insight.impact === 'high' ? 'bg-green-400' :
+                              insight.impact === 'medium' ? 'bg-yellow-400' : 'bg-blue-400'
+                            }`}></div>
+                            <div className="flex-1">
+                              <p className="text-sm text-white">{insight.message}</p>
+                              <div className="flex items-center gap-2 mt-1">
+                                <Badge 
+                                  variant="outline" 
+                                  className={`text-xs ${
+                                    insight.type === 'improvement' ? 'border-green-500/30 text-green-300' :
+                                    insight.type === 'suggestion' ? 'border-blue-500/30 text-blue-300' :
+                                    'border-yellow-500/30 text-yellow-300'
+                                  }`}
+                                >
+                                  {insight.type}
+                                </Badge>
+                                <Badge 
+                                  variant="outline" 
+                                  className={`text-xs ${
+                                    insight.impact === 'high' ? 'border-green-500/30 text-green-300' :
+                                    insight.impact === 'medium' ? 'border-yellow-500/30 text-yellow-300' :
+                                    'border-blue-500/30 text-blue-300'
+                                  }`}
+                                >
+                                  {insight.impact} impact
+                                </Badge>
+                              </div>
+                            </div>
+                          </div>
                 ))}
               </div>
+                    ) : (
+                      <div className="text-center py-4">
+                        <Lightbulb className="w-6 h-6 text-slate-400 mx-auto" />
+                        <p className="text-slate-400 mt-2">No insights available</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Recent Activity */}
+              <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-cyan-500/60 hover:shadow-2xl hover:shadow-cyan-500/20 transition-all duration-500">
+                {/* Shimmer Effect */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                
+                {/* Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-br via-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                
+                <CardHeader className="relative z-10">
+                  <CardTitle className="text-white flex items-center gap-2 group-hover:text-cyan-200 transition-colors duration-300">
+                    <Activity className="w-5 h-5 text-cyan-400 group-hover:text-cyan-300 transition-colors duration-300" />
+                    Recent Activity
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="relative z-10">
+                  {workspaceStatsLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+                      <span className="ml-2 text-slate-300">Loading activity...</span>
+                    </div>
+                  ) : workspaceStatsError ? (
+                    <div className="flex items-center justify-center py-8">
+                      <AlertCircle className="w-8 h-8 text-yellow-400" />
+                      <span className="ml-2 text-yellow-400">Using offline activity data</span>
+                    </div>
+                  ) : workspaceStats?.recentActivity?.length ? (
+                    <div className="space-y-3">
+                      {workspaceStats.recentActivity.map((activity, index) => (
+                        <div key={activity.id} className="group/activity relative overflow-hidden flex items-center justify-between p-4 bg-gradient-to-r from-slate-700/30 to-slate-600/20 rounded-lg hover:from-slate-700/50 hover:to-slate-600/30 transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-cyan-500/10">
+                          {/* Activity shimmer */}
+                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover/activity:translate-x-full transition-transform duration-1000 ease-out"></div>
+                          
+                          <div className="flex items-center gap-4 relative z-10">
+                            <div className="relative">
+                              <div className="w-3 h-3 bg-cyan-400 rounded-full animate-pulse"></div>
+                              <div className="absolute inset-0 w-3 h-3 bg-cyan-400/30 rounded-full animate-ping"></div>
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-sm text-white group-hover/activity:text-cyan-100 transition-colors duration-300">
+                                {activity.type === 'optimization' ? 'Optimized prompt' : 'Used template'}: {activity.prompt || activity.template}
+                              </p>
+                              <p className="text-xs text-slate-400 group-hover/activity:text-slate-300 transition-colors duration-300">
+                                {new Date(activity.timestamp).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                          {activity.score && (
+                            <Badge variant="outline" className="relative z-10 border-cyan-500/30 text-cyan-300 group-hover/activity:border-cyan-400/50 group-hover/activity:bg-cyan-500/10 transition-all duration-300">
+                              {Math.round(activity.score)}%
+                            </Badge>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-slate-400 text-center py-8">
+                      No recent activity. Start optimizing prompts to see activity here.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="advanced" className="space-y-6">
@@ -627,7 +1363,7 @@ export function PromptEngine() {
               </div>
 
               <div className="space-y-3">
-                {optimizationHistory.length === 0 ? (
+                {history.length === 0 ? (
                   <Card className="bg-slate-800/50 border-slate-700">
                     <CardContent className="pt-6 text-center">
                       <p className="text-slate-400">
@@ -635,18 +1371,28 @@ export function PromptEngine() {
                       </p>
                     </CardContent>
                   </Card>
+                ) : historyLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+                    <span className="ml-2 text-slate-300">Loading history...</span>
+                  </div>
+                ) : historyError ? (
+                  <div className="flex items-center justify-center py-8">
+                    <AlertCircle className="w-8 h-8 text-red-400" />
+                    <span className="ml-2 text-red-400">Failed to load history</span>
+                  </div>
                 ) : (
-                  optimizationHistory.map((result, index) => (
+                  history.map((result, index) => (
                     <Card key={index} className="bg-slate-800/50 border-slate-700">
                       <CardContent className="pt-4">
                         <div className="flex items-center justify-between mb-3">
                           <div>
                             <p className="text-sm font-medium text-white">Optimization Session #{index + 1}</p>
-                            <p className="text-xs text-slate-400">{result.timestamp.toLocaleString()}</p>
+                            <p className="text-xs text-slate-400">{new Date(result.timestamp).toLocaleString()}</p>
                           </div>
                           <div className="flex items-center gap-3">
                             <div className="text-right">
-                              <div className="text-sm font-bold text-cyan-300">{result.score}%</div>
+                              <div className="text-sm font-bold text-cyan-300">{Math.round(result.score)}%</div>
                               <div className="text-xs text-slate-400">Score</div>
                             </div>
                             <div className="flex gap-1">

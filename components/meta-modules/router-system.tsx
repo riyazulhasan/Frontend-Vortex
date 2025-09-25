@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SimpleModuleSection } from "@/components/ui/simple-module-section"
-import { Route, Activity, Settings, BarChart3, Zap, Globe, AlertTriangle } from "lucide-react"
+import { Route, Activity, Settings, BarChart3, Zap, Globe, AlertTriangle, Plus, Trash2, Edit, Save, RefreshCw, TrendingUp, Server, Shield, Clock, Users, Database, Network } from "lucide-react"
 
 interface RouteConfig {
   id: string
@@ -80,6 +80,10 @@ export function RouterSystem() {
     },
   ])
 
+  const [editingRoute, setEditingRoute] = useState<string | null>(null)
+  const [editRouteData, setEditRouteData] = useState<Partial<RouteConfig>>({})
+  const [isAddingRoute, setIsAddingRoute] = useState(false)
+
   const [loadBalancers, setLoadBalancers] = useState([
     {
       id: "lb1",
@@ -127,11 +131,89 @@ export function RouterSystem() {
   })
 
   const routingMetrics = [
-    { label: "Total Requests", value: "24.8K", trend: "+12%", description: "Last 24 hours" },
-    { label: "Avg Response Time", value: "127ms", trend: "-8ms", description: "Across all routes" },
-    { label: "Error Rate", value: "0.8%", trend: "-0.2%", description: "System-wide" },
-    { label: "Active Routes", value: "47", trend: "+3", description: "Currently configured" },
+    { 
+      label: "Total Requests", 
+      value: "24.8K", 
+      trend: "+12%", 
+      description: "Last 24 hours",
+      icon: "Activity",
+      color: "blue"
+    },
+    { 
+      label: "Avg Response Time", 
+      value: "127ms", 
+      trend: "-8ms", 
+      description: "Across all routes",
+      icon: "Clock",
+      color: "green"
+    },
+    { 
+      label: "Error Rate", 
+      value: "0.8%", 
+      trend: "-0.2%", 
+      description: "System-wide",
+      icon: "AlertTriangle",
+      color: "red"
+    },
+    { 
+      label: "Active Routes", 
+      value: routes.filter(r => r.status === 'active').length.toString(), 
+      trend: "+3", 
+      description: "Currently configured",
+      icon: "Route",
+      color: "purple"
+    },
   ]
+
+  // Dynamic route management functions
+  const startEditingRoute = (routeId: string) => {
+    const route = routes.find(r => r.id === routeId)
+    if (route) {
+      setEditingRoute(routeId)
+      setEditRouteData({
+        path: route.path,
+        method: route.method,
+        destination: route.destination
+      })
+    }
+  }
+
+  const saveRouteEdit = () => {
+    if (editingRoute && editRouteData.path && editRouteData.destination) {
+      setRoutes(prev => prev.map(route => 
+        route.id === editingRoute 
+          ? { ...route, ...editRouteData }
+          : route
+      ))
+      setEditingRoute(null)
+      setEditRouteData({})
+    }
+  }
+
+  const cancelRouteEdit = () => {
+    setEditingRoute(null)
+    setEditRouteData({})
+  }
+
+  const deleteRoute = (routeId: string) => {
+    setRoutes(prev => prev.filter(route => route.id !== routeId))
+  }
+
+  const duplicateRoute = (routeId: string) => {
+    const route = routes.find(r => r.id === routeId)
+    if (route) {
+      const newRoute = {
+        ...route,
+        id: Date.now().toString(),
+        path: route.path + '-copy',
+        requests: 0,
+        avgResponseTime: 0,
+        errorRate: 0,
+        lastAccessed: new Date()
+      }
+      setRoutes(prev => [newRoute, ...prev])
+    }
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -266,27 +348,35 @@ export function RouterSystem() {
             </TabsList>
 
             <TabsContent value="routes" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Add New Route</CardTitle>
+              <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-2xl hover:shadow-indigo-500/20 hover:scale-[1.01] transition-all duration-300">
+                {/* Shimmer Effect */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                {/* Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                <CardHeader className="relative z-10">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Plus className="h-5 w-5 text-indigo-400" />
+                    Add New Route
+                  </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="relative z-10">
                   <div className="grid gap-4 md:grid-cols-4">
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Path</label>
+                      <label className="text-sm font-medium mb-2 block text-slate-300">Path</label>
                       <Input
                         placeholder="/api/endpoint"
                         value={newRoute.path}
                         onChange={(e) => setNewRoute((prev) => ({ ...prev, path: e.target.value }))}
+                        className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50"
                       />
                     </div>
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Method</label>
+                      <label className="text-sm font-medium mb-2 block text-slate-300">Method</label>
                       <Select
                         value={newRoute.method}
                         onValueChange={(value) => setNewRoute((prev) => ({ ...prev, method: value }))}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -299,15 +389,19 @@ export function RouterSystem() {
                       </Select>
                     </div>
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Destination</label>
+                      <label className="text-sm font-medium mb-2 block text-slate-300">Destination</label>
                       <Input
                         placeholder="service.internal"
                         value={newRoute.destination}
                         onChange={(e) => setNewRoute((prev) => ({ ...prev, destination: e.target.value }))}
+                        className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50"
                       />
                     </div>
                     <div className="flex items-end">
-                      <Button onClick={addRoute} className="w-full gap-2">
+                      <Button 
+                        onClick={addRoute} 
+                        className="w-full gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 hover:text-indigo-100 border border-indigo-500/30 hover:border-indigo-400/50 transition-all duration-300"
+                      >
                         <Route className="h-4 w-4" />
                         Add Route
                       </Button>
@@ -317,53 +411,136 @@ export function RouterSystem() {
               </Card>
 
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold">Active Routes</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-slate-200">Active Routes</h3>
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setIsAddingRoute(!isAddingRoute)}
+                      className="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 hover:text-indigo-100 border-indigo-500/30 hover:border-indigo-400/50"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Route
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="bg-slate-500/10 hover:bg-slate-500/20 text-slate-300 hover:text-slate-100 border-slate-500/30 hover:border-slate-400/50"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-1" />
+                      Refresh
+                    </Button>
+                  </div>
+                </div>
                 {routes.map((route) => (
-                  <Card key={route.id}>
-                    <CardContent className="pt-4">
+                  <Card key={route.id} className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-2xl hover:shadow-indigo-500/20 hover:scale-[1.02] transition-all duration-300">
+                    {/* Shimmer Effect */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                    {/* Glow Effect */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                    <CardContent className="pt-4 relative z-10">
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-3">
-                          <div className={`w-3 h-3 rounded-full ${getStatusColor(route.status)}`} />
+                          <div className={`w-3 h-3 rounded-full ${getStatusColor(route.status)} animate-pulse`} />
                           <div>
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="text-xs">
-                                {route.method}
-                              </Badge>
-                              <span className="font-mono text-sm">{route.path}</span>
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-1">→ {route.destination}</p>
+                            {editingRoute === route.id ? (
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  value={editRouteData.path || ''}
+                                  onChange={(e) => setEditRouteData(prev => ({ ...prev, path: e.target.value }))}
+                                  className="w-32 h-6 text-xs bg-slate-800/50 border-slate-700/50"
+                                />
+                                <Select
+                                  value={editRouteData.method || 'GET'}
+                                  onValueChange={(value) => setEditRouteData(prev => ({ ...prev, method: value }))}
+                                >
+                                  <SelectTrigger className="w-20 h-6 text-xs bg-slate-800/50 border-slate-700/50">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="GET">GET</SelectItem>
+                                    <SelectItem value="POST">POST</SelectItem>
+                                    <SelectItem value="PUT">PUT</SelectItem>
+                                    <SelectItem value="DELETE">DELETE</SelectItem>
+                                    <SelectItem value="PATCH">PATCH</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-xs bg-indigo-500/20 text-indigo-300 border-indigo-500/30">
+                                  {route.method}
+                                </Badge>
+                                <span className="font-mono text-sm text-slate-200">{route.path}</span>
+                              </div>
+                            )}
+                            {editingRoute === route.id ? (
+                              <Input
+                                value={editRouteData.destination || ''}
+                                onChange={(e) => setEditRouteData(prev => ({ ...prev, destination: e.target.value }))}
+                                className="w-48 h-6 text-xs bg-slate-800/50 border-slate-700/50 mt-1"
+                                placeholder="service.internal"
+                              />
+                            ) : (
+                              <p className="text-xs text-slate-400 mt-1">→ {route.destination}</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge variant={getStatusBadgeVariant(route.status)}>{route.status}</Badge>
-                          <Button variant="ghost" size="sm" onClick={() => toggleRoute(route.id)}>
-                            {route.status === "active" ? "Disable" : "Enable"}
-                          </Button>
+                          <Badge variant={getStatusBadgeVariant(route.status)} className="group-hover:scale-105 transition-transform duration-200">
+                            {route.status}
+                          </Badge>
+                          {editingRoute === route.id ? (
+                            <div className="flex gap-1">
+                              <Button size="sm" onClick={saveRouteEdit} className="h-6 px-2 bg-green-500/20 hover:bg-green-500/30 text-green-300 hover:text-green-100">
+                                <Save className="h-3 w-3" />
+                              </Button>
+                              <Button size="sm" onClick={cancelRouteEdit} className="h-6 px-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-100">
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex gap-1">
+                              <Button variant="ghost" size="sm" onClick={() => toggleRoute(route.id)} className="h-6 px-2 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-300">
+                                {route.status === "active" ? "Disable" : "Enable"}
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => startEditingRoute(route.id)} className="h-6 px-2 hover:bg-blue-500/20 text-slate-300 hover:text-blue-300">
+                                <Edit className="h-3 w-3" />
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => duplicateRoute(route.id)} className="h-6 px-2 hover:bg-purple-500/20 text-slate-300 hover:text-purple-300">
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => deleteRoute(route.id)} className="h-6 px-2 hover:bg-red-500/20 text-slate-300 hover:text-red-300">
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
 
                       <div className="grid gap-4 md:grid-cols-4">
-                        <div>
-                          <p className="text-xs text-muted-foreground">Requests</p>
-                          <p className="text-sm font-medium">{route.requests.toLocaleString()}</p>
+                        <div className="group-hover:bg-indigo-500/5 p-2 rounded transition-colors duration-200">
+                          <p className="text-xs text-slate-400 group-hover:text-indigo-300 transition-colors duration-200">Requests</p>
+                          <p className="text-sm font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-200">{route.requests.toLocaleString()}</p>
                         </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Avg Response</p>
-                          <p className="text-sm font-medium">{route.avgResponseTime}ms</p>
+                        <div className="group-hover:bg-indigo-500/5 p-2 rounded transition-colors duration-200">
+                          <p className="text-xs text-slate-400 group-hover:text-indigo-300 transition-colors duration-200">Avg Response</p>
+                          <p className="text-sm font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-200">{route.avgResponseTime}ms</p>
                         </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Error Rate</p>
-                          <p className="text-sm font-medium">{route.errorRate}%</p>
+                        <div className="group-hover:bg-indigo-500/5 p-2 rounded transition-colors duration-200">
+                          <p className="text-xs text-slate-400 group-hover:text-indigo-300 transition-colors duration-200">Error Rate</p>
+                          <p className="text-sm font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-200">{route.errorRate}%</p>
                         </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Last Access</p>
-                          <p className="text-sm font-medium">{formatTimeAgo(route.lastAccessed)}</p>
+                        <div className="group-hover:bg-indigo-500/5 p-2 rounded transition-colors duration-200">
+                          <p className="text-xs text-slate-400 group-hover:text-indigo-300 transition-colors duration-200">Last Access</p>
+                          <p className="text-sm font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-200">{formatTimeAgo(route.lastAccessed)}</p>
                         </div>
                       </div>
 
                       {route.errorRate > 5 && (
-                        <div className="mt-3 p-2 bg-red-500/10 border border-red-500/20 rounded flex items-center gap-2">
-                          <AlertTriangle className="h-4 w-4 text-red-500" />
+                        <div className="mt-3 p-2 bg-red-500/10 border border-red-500/20 rounded flex items-center gap-2 group-hover:bg-red-500/20 transition-colors duration-200">
+                          <AlertTriangle className="h-4 w-4 text-red-500 animate-pulse" />
                           <span className="text-sm text-red-400">High error rate detected</span>
                         </div>
                       )}
@@ -375,68 +552,94 @@ export function RouterSystem() {
 
             <TabsContent value="balancers" className="space-y-4">
               {loadBalancers.map((lb) => (
-                <Card key={lb.id}>
-                  <CardHeader>
+                <Card key={lb.id} className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-2xl hover:shadow-indigo-500/20 hover:scale-[1.01] transition-all duration-300">
+                  {/* Shimmer Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                  {/* Glow Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                  <CardHeader className="relative z-10">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <Globe className="h-5 w-5" />
+                        <div className="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-xl flex items-center justify-center border border-indigo-500/30 shadow-lg shadow-indigo-500/20 group-hover:scale-110 transition-transform duration-300">
+                          <Globe className="h-5 w-5 text-indigo-300" />
+                        </div>
                         <div>
-                          <CardTitle className="text-lg">{lb.name}</CardTitle>
-                          <CardDescription>Algorithm: {lb.algorithm}</CardDescription>
+                          <CardTitle className="text-lg text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">{lb.name}</CardTitle>
+                          <CardDescription className="text-slate-400 group-hover:text-indigo-300 transition-colors duration-300">Algorithm: {lb.algorithm}</CardDescription>
                         </div>
                       </div>
-                      <Badge variant={getStatusBadgeVariant(lb.status)}>{lb.status}</Badge>
+                      <Badge variant={getStatusBadgeVariant(lb.status)} className="group-hover:scale-105 transition-transform duration-200">
+                        {lb.status}
+                      </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="relative z-10">
                     <div className="grid gap-4 md:grid-cols-3 mb-6">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Total Requests</p>
-                        <p className="text-2xl font-bold">{lb.totalRequests.toLocaleString()}</p>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Activity className="h-4 w-4 text-indigo-400" />
+                          <p className="text-sm text-slate-400 group-hover:text-indigo-300 transition-colors duration-300">Total Requests</p>
+                        </div>
+                        <p className="text-2xl font-bold text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">{lb.totalRequests.toLocaleString()}</p>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Active Connections</p>
-                        <p className="text-2xl font-bold">{lb.activeConnections}</p>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="h-4 w-4 text-green-400" />
+                          <p className="text-sm text-slate-400 group-hover:text-green-300 transition-colors duration-300">Active Connections</p>
+                        </div>
+                        <p className="text-2xl font-bold text-slate-200 group-hover:text-green-100 transition-colors duration-300">{lb.activeConnections}</p>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Servers</p>
-                        <p className="text-2xl font-bold">
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Server className="h-4 w-4 text-purple-400" />
+                          <p className="text-sm text-slate-400 group-hover:text-purple-300 transition-colors duration-300">Servers</p>
+                        </div>
+                        <p className="text-2xl font-bold text-slate-200 group-hover:text-purple-100 transition-colors duration-300">
                           {lb.servers.filter((s) => s.status === "online").length}/{lb.servers.length}
                         </p>
                       </div>
                     </div>
 
                     <div className="space-y-3">
-                      <h4 className="font-medium">Server Status</h4>
+                      <h4 className="font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-300 flex items-center gap-2">
+                        <Network className="h-4 w-4" />
+                        Server Status
+                      </h4>
                       {lb.servers.map((server) => (
-                        <Card key={server.id}>
-                          <CardContent className="pt-3">
+                        <Card key={server.id} className="group/server relative overflow-hidden bg-gradient-to-br from-slate-800/30 to-slate-900/30 border-slate-700/30 hover:border-indigo-500/40 hover:shadow-lg hover:shadow-indigo-500/10 hover:scale-[1.02] transition-all duration-300">
+                          {/* Server Shimmer Effect */}
+                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/3 to-transparent transform -skew-x-12 -translate-x-full group-hover/server:translate-x-full transition-transform duration-1000 ease-out"></div>
+                          <CardContent className="pt-3 relative z-10">
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex items-center gap-3">
-                                <Zap className="h-4 w-4" />
+                                <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-lg flex items-center justify-center border border-blue-500/30 group-hover/server:scale-110 transition-transform duration-300">
+                                  <Zap className="h-4 w-4 text-blue-300" />
+                                </div>
                                 <div>
-                                  <p className="text-sm font-medium">{server.name}</p>
-                                  <p className="text-xs text-muted-foreground">{server.url}</p>
+                                  <p className="text-sm font-medium text-slate-200 group-hover/server:text-blue-100 transition-colors duration-300">{server.name}</p>
+                                  <p className="text-xs text-slate-400 group-hover/server:text-blue-300 transition-colors duration-300">{server.url}</p>
                                 </div>
                               </div>
-                              <Badge variant={getStatusBadgeVariant(server.status)}>{server.status}</Badge>
+                              <Badge variant={getStatusBadgeVariant(server.status)} className="group-hover/server:scale-105 transition-transform duration-200">
+                                {server.status}
+                              </Badge>
                             </div>
 
                             <div className="grid gap-3 md:grid-cols-3">
-                              <div>
+                              <div className="group-hover/server:bg-blue-500/5 p-2 rounded transition-colors duration-200">
                                 <div className="flex justify-between text-xs mb-1">
-                                  <span>Load</span>
-                                  <span>{server.load}%</span>
+                                  <span className="text-slate-400 group-hover/server:text-blue-300 transition-colors duration-200">Load</span>
+                                  <span className="text-slate-300 group-hover/server:text-blue-200 transition-colors duration-200">{server.load}%</span>
                                 </div>
-                                <Progress value={server.load} className="h-1" />
+                                <Progress value={server.load} className="h-1 bg-slate-700/50" />
                               </div>
-                              <div>
-                                <p className="text-xs text-muted-foreground">Response Time</p>
-                                <p className="text-sm font-medium">{server.responseTime}ms</p>
+                              <div className="group-hover/server:bg-blue-500/5 p-2 rounded transition-colors duration-200">
+                                <p className="text-xs text-slate-400 group-hover/server:text-blue-300 transition-colors duration-200">Response Time</p>
+                                <p className="text-sm font-medium text-slate-200 group-hover/server:text-blue-100 transition-colors duration-200">{server.responseTime}ms</p>
                               </div>
-                              <div>
-                                <p className="text-xs text-muted-foreground">Uptime</p>
-                                <p className="text-sm font-medium">{server.uptime}%</p>
+                              <div className="group-hover/server:bg-blue-500/5 p-2 rounded transition-colors duration-200">
+                                <p className="text-xs text-slate-400 group-hover/server:text-blue-300 transition-colors duration-200">Uptime</p>
+                                <p className="text-sm font-medium text-slate-200 group-hover/server:text-blue-100 transition-colors duration-200">{server.uptime}%</p>
                               </div>
                             </div>
                           </CardContent>
@@ -450,52 +653,168 @@ export function RouterSystem() {
 
             <TabsContent value="analytics" className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {routingMetrics.map((metric, index) => (
-                  <Card key={index}>
-                    <CardContent className="pt-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium">{metric.label}</span>
-                        <Badge variant="outline" className="text-xs">
-                          {metric.trend}
-                        </Badge>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-2xl font-bold">{metric.value}</div>
-                        <p className="text-xs text-muted-foreground">{metric.description}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                {routingMetrics.map((metric, index) => {
+                  const getIcon = (iconName: string) => {
+                    switch (iconName) {
+                      case 'Activity': return Activity;
+                      case 'Clock': return Clock;
+                      case 'AlertTriangle': return AlertTriangle;
+                      case 'Route': return Route;
+                      default: return BarChart3;
+                    }
+                  };
+
+                  const getColorClasses = (color: string) => {
+                    switch (color) {
+                      case 'blue':
+                        return {
+                          border: 'hover:border-blue-500/60',
+                          shadow: 'hover:shadow-blue-500/20',
+                          text: 'group-hover:text-blue-200',
+                          value: 'group-hover:text-blue-100',
+                          icon: 'text-blue-400 group-hover:text-blue-300',
+                          trend: 'text-blue-300',
+                          shimmer: 'via-blue-500/10'
+                        };
+                      case 'green':
+                        return {
+                          border: 'hover:border-green-500/60',
+                          shadow: 'hover:shadow-green-500/20',
+                          text: 'group-hover:text-green-200',
+                          value: 'group-hover:text-green-100',
+                          icon: 'text-green-400 group-hover:text-green-300',
+                          trend: 'text-green-300',
+                          shimmer: 'via-green-500/10'
+                        };
+                      case 'red':
+                        return {
+                          border: 'hover:border-red-500/60',
+                          shadow: 'hover:shadow-red-500/20',
+                          text: 'group-hover:text-red-200',
+                          value: 'group-hover:text-red-100',
+                          icon: 'text-red-400 group-hover:text-red-300',
+                          trend: 'text-red-300',
+                          shimmer: 'via-red-500/10'
+                        };
+                      case 'purple':
+                        return {
+                          border: 'hover:border-purple-500/60',
+                          shadow: 'hover:shadow-purple-500/20',
+                          text: 'group-hover:text-purple-200',
+                          value: 'group-hover:text-purple-100',
+                          icon: 'text-purple-400 group-hover:text-purple-300',
+                          trend: 'text-purple-300',
+                          shimmer: 'via-purple-500/10'
+                        };
+                      default:
+                        return {
+                          border: 'hover:border-indigo-500/60',
+                          shadow: 'hover:shadow-indigo-500/20',
+                          text: 'group-hover:text-indigo-200',
+                          value: 'group-hover:text-indigo-100',
+                          icon: 'text-indigo-400 group-hover:text-indigo-300',
+                          trend: 'text-indigo-300',
+                          shimmer: 'via-indigo-500/10'
+                        };
+                    }
+                  };
+
+                  const IconComponent = getIcon(metric.icon);
+                  const colors = getColorClasses(metric.color);
+
+                  return (
+                    <Card 
+                      key={index} 
+                      className={`group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 ${colors.border} hover:shadow-2xl ${colors.shadow} hover:scale-[1.05] transition-all duration-500`}
+                    >
+                      {/* Shimmer Effect */}
+                      <div className={`absolute inset-0 bg-gradient-to-r from-transparent ${colors.shimmer} to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out`}></div>
+                      
+                      {/* Glow Effect */}
+                      <div className={`absolute inset-0 bg-gradient-to-br ${colors.shimmer.replace('/10', '/5')} opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg`}></div>
+                      
+                      <CardContent className="pt-6 relative z-10">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="space-y-1">
+                            <p className={`text-sm font-medium text-slate-300 ${colors.text} transition-colors duration-300`}>
+                              {metric.label}
+                            </p>
+                            <p className={`text-xs text-slate-400 group-hover:text-slate-300 transition-colors duration-300`}>
+                              {metric.description}
+                            </p>
+                          </div>
+                          <div className="relative">
+                            <IconComponent className={`h-8 w-8 ${colors.icon} transition-all duration-300 group-hover:scale-110`} />
+                            {/* Floating particles around icon */}
+                            <div className="absolute -top-1 -right-1 w-2 h-2 bg-white/20 rounded-full animate-ping"></div>
+                            <div className="absolute -bottom-1 -left-1 w-1 h-1 bg-white/30 rounded-full animate-pulse"></div>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-3">
+                          {/* Auto-shining value */}
+                          <div className="relative">
+                            <p className={`text-3xl font-black ${colors.value} transition-all duration-300 animate-pulse`}>
+                              {metric.value}
+                            </p>
+                            {/* Shining overlay on value */}
+                            <div className={`absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out`}></div>
+                          </div>
+                          
+                          {/* Trend indicator */}
+                          <div className="flex items-center gap-2">
+                            <TrendingUp className={`h-4 w-4 ${colors.trend}`} />
+                            <span className={`text-sm font-medium ${colors.trend}`}>
+                              {metric.trend}
+                            </span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5" />
+              <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-2xl hover:shadow-indigo-500/20 hover:scale-[1.01] transition-all duration-300">
+                {/* Shimmer Effect */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                {/* Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                <CardHeader className="relative z-10">
+                  <CardTitle className="flex items-center gap-2 text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">
+                    <div className="w-8 h-8 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-lg flex items-center justify-center border border-indigo-500/30 group-hover:scale-110 transition-transform duration-300">
+                      <BarChart3 className="h-4 w-4 text-indigo-300" />
+                    </div>
                     Traffic Analysis
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="relative z-10">
                   <div className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <h4 className="font-medium mb-2">Peak Traffic Hours</h4>
-                        <div className="text-2xl font-bold">2:00 PM - 4:00 PM</div>
-                        <p className="text-sm text-muted-foreground">Average 3.2K requests/hour</p>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <h4 className="font-medium mb-2 text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">Peak Traffic Hours</h4>
+                        <div className="text-2xl font-bold text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">2:00 PM - 4:00 PM</div>
+                        <p className="text-sm text-slate-400 group-hover:text-indigo-300 transition-colors duration-300">Average 3.2K requests/hour</p>
                       </div>
-                      <div>
-                        <h4 className="font-medium mb-2">Most Active Route</h4>
-                        <div className="text-lg font-bold">/api/users</div>
-                        <p className="text-sm text-muted-foreground">1,247 requests today</p>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <h4 className="font-medium mb-2 text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">Most Active Route</h4>
+                        <div className="text-lg font-bold text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">/api/users</div>
+                        <p className="text-sm text-slate-400 group-hover:text-indigo-300 transition-colors duration-300">1,247 requests today</p>
                       </div>
                     </div>
 
                     <div className="flex gap-2">
-                      <Button variant="outline" className="gap-2 bg-transparent">
+                      <Button 
+                        variant="outline" 
+                        className="gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 hover:text-indigo-100 border-indigo-500/30 hover:border-indigo-400/50 transition-all duration-300"
+                      >
                         <Activity className="h-4 w-4" />
                         Real-time Monitor
                       </Button>
-                      <Button variant="outline" className="gap-2 bg-transparent">
+                      <Button 
+                        variant="outline" 
+                        className="gap-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 hover:text-blue-100 border-blue-500/30 hover:border-blue-400/50 transition-all duration-300"
+                      >
                         <BarChart3 className="h-4 w-4" />
                         Export Report
                       </Button>
@@ -506,19 +825,25 @@ export function RouterSystem() {
             </TabsContent>
 
             <TabsContent value="settings" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5" />
+              <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-2xl hover:shadow-indigo-500/20 hover:scale-[1.01] transition-all duration-300">
+                {/* Shimmer Effect */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                {/* Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                <CardHeader className="relative z-10">
+                  <CardTitle className="flex items-center gap-2 text-slate-200 group-hover:text-indigo-100 transition-colors duration-300">
+                    <div className="w-8 h-8 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-lg flex items-center justify-center border border-indigo-500/30 group-hover:scale-110 transition-transform duration-300">
+                      <Settings className="h-4 w-4 text-indigo-300" />
+                    </div>
                     Router Configuration
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-6 relative z-10">
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label className="text-sm font-medium mb-2 block">Default Load Balancing</label>
+                    <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                      <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-indigo-200 transition-colors duration-300">Default Load Balancing</label>
                       <Select defaultValue="round-robin">
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -530,10 +855,10 @@ export function RouterSystem() {
                       </Select>
                     </div>
 
-                    <div>
-                      <label className="text-sm font-medium mb-2 block">Health Check Interval</label>
+                    <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                      <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-indigo-200 transition-colors duration-300">Health Check Interval</label>
                       <Select defaultValue="30">
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -547,12 +872,15 @@ export function RouterSystem() {
                   </div>
 
                   <div className="space-y-4">
-                    <h4 className="font-medium">Timeout Settings</h4>
+                    <h4 className="font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-300 flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      Timeout Settings
+                    </h4>
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Connection Timeout</label>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-indigo-200 transition-colors duration-300">Connection Timeout</label>
                         <Select defaultValue="5000">
-                          <SelectTrigger>
+                          <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -563,10 +891,10 @@ export function RouterSystem() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Request Timeout</label>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-indigo-200 transition-colors duration-300">Request Timeout</label>
                         <Select defaultValue="30000">
-                          <SelectTrigger>
+                          <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -578,6 +906,56 @@ export function RouterSystem() {
                         </Select>
                       </div>
                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h4 className="font-medium text-slate-200 group-hover:text-indigo-100 transition-colors duration-300 flex items-center gap-2">
+                      <Shield className="h-4 w-4" />
+                      Security Settings
+                    </h4>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-indigo-200 transition-colors duration-300">Rate Limiting</label>
+                        <Select defaultValue="enabled">
+                          <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="enabled">Enabled</SelectItem>
+                            <SelectItem value="disabled">Disabled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="group-hover:bg-indigo-500/5 p-4 rounded-lg transition-all duration-300">
+                        <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-indigo-200 transition-colors duration-300">CORS Policy</label>
+                        <Select defaultValue="strict">
+                          <SelectTrigger className="bg-slate-800/50 border-slate-700/50 focus:border-indigo-500/50">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="strict">Strict</SelectItem>
+                            <SelectItem value="permissive">Permissive</SelectItem>
+                            <SelectItem value="disabled">Disabled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-4">
+                    <Button 
+                      className="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 hover:text-indigo-100 border border-indigo-500/30 hover:border-indigo-400/50 transition-all duration-300"
+                    >
+                      <Save className="h-4 w-4 mr-2" />
+                      Save Configuration
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      className="bg-slate-500/10 hover:bg-slate-500/20 text-slate-300 hover:text-slate-100 border-slate-500/30 hover:border-slate-400/50 transition-all duration-300"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Reset to Defaults
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

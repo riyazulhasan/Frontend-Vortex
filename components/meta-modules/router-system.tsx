@@ -208,21 +208,61 @@ export function RouterSystem() {
   }
 
   return (
-    <SimpleModuleSection
-      title="Router System"
-      description="Intelligent request routing and load balancing management"
-      icon={<Route className="w-6 h-6 text-indigo-300" />}
-      status="active"
-      performance={96}
-    >
-      <Card className="bg-slate-900/50 border-slate-800">
-        <CardContent className="pt-6">
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-indigo-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-indigo-500/30 shadow-lg shadow-indigo-500/20">
+            <Route className="w-6 h-6 text-indigo-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-blue-500 to-cyan-600 animate-pulse">
+            Router System
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Intelligent request routing and load balancing management
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 96%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-indigo-500/60 hover:shadow-2xl hover:shadow-indigo-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardContent className="pt-6 relative z-10">
           <Tabs defaultValue="routes" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="routes">Routes</TabsTrigger>
-              <TabsTrigger value="balancers">Load Balancers</TabsTrigger>
-              <TabsTrigger value="analytics">Analytics</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-indigo-500/30 transition-all duration-300">
+              <TabsTrigger 
+                value="routes"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Routes
+              </TabsTrigger>
+              <TabsTrigger 
+                value="balancers"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Load Balancers
+              </TabsTrigger>
+              <TabsTrigger 
+                value="analytics"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Analytics
+              </TabsTrigger>
+              <TabsTrigger 
+                value="settings"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Settings
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="routes" className="space-y-4">
@@ -545,6 +585,7 @@ export function RouterSystem() {
           </Tabs>
         </CardContent>
       </Card>
-    </SimpleModuleSection>
+      </div>
+    </div>
   )
 }

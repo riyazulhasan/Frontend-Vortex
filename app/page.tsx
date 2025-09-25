@@ -17,7 +17,9 @@ import { UnifiedPluginHost } from "@/components/meta-modules/unified-plugin-host
 import { SuperAgentOrchestrator } from "@/components/meta-modules/super-agent-orchestrator"
 import { MetaIntegrationOS } from "@/components/meta-modules/meta-integration-os"
 import { useSystemHealth } from "@/hooks/use-system-health"
+import { useOverviewData } from "@/hooks/use-overview-data"
 import { useAuthContext } from "@/contexts/auth-context"
+import { VortexLogo } from "@/components/ui/vortex-logo"
 import {
   Activity,
   Brain,
@@ -53,11 +55,9 @@ function AboutSection() {
     <div className="space-y-8">
       {/* Hero Section */}
       <div className="text-center space-y-6 py-12">
-        <div className="relative">
-          <h1 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 tracking-tight leading-tight">
-            About VORTEX AI Platform
-          </h1>
-          <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 rounded-full"></div>
+        <div className="flex flex-col items-center space-y-4">
+          <VortexLogo size="xl" showSubtitle={true} className="hover:scale-110 transition-transform duration-500" />
+          <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 rounded-full"></div>
         </div>
         <p className="text-xl text-slate-300 max-w-3xl mx-auto leading-relaxed">
           Revolutionizing AI orchestration through advanced module management, intelligent context processing, and seamless integration capabilities.
@@ -69,8 +69,8 @@ function AboutSection() {
         <Card className="bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-cyan-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-cyan-500/20">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-xl flex items-center justify-center">
-                <Rocket className="w-6 h-6 text-white" />
+              <div className="w-12 h-12 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-400/30 group-hover:shadow-cyan-400/50 transition-all duration-300 group-hover:scale-110">
+                <Rocket className="w-6 h-6 text-white drop-shadow-lg" />
               </div>
               <CardTitle className="text-2xl text-white">Our Mission</CardTitle>
             </div>
@@ -86,8 +86,8 @@ function AboutSection() {
         <Card className="bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-purple-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center">
-                <Globe className="w-6 h-6 text-white" />
+              <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center shadow-lg shadow-purple-400/30 group-hover:shadow-purple-400/50 transition-all duration-300 group-hover:scale-110">
+                <Globe className="w-6 h-6 text-white drop-shadow-lg" />
               </div>
               <CardTitle className="text-2xl text-white">Our Vision</CardTitle>
             </div>
@@ -169,8 +169,8 @@ function AboutSection() {
             { label: "Response Time", value: "< 100ms", icon: Zap }
           ].map((stat, index) => (
             <div key={index} className="text-center space-y-3">
-              <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-xl flex items-center justify-center mx-auto">
-                <stat.icon className="w-8 h-8 text-white" />
+              <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-xl flex items-center justify-center mx-auto shadow-xl shadow-cyan-400/30 group-hover:shadow-cyan-400/50 transition-all duration-300 group-hover:scale-110">
+                <stat.icon className="w-8 h-8 text-white drop-shadow-lg" />
               </div>
               <div className="text-3xl font-bold text-white">{stat.value}</div>
               <div className="text-slate-300 text-sm">{stat.label}</div>
@@ -273,6 +273,17 @@ export default function MetaAIDashboard() {
     return () => window.removeEventListener('resize', updateVisibleItems)
   }, [])
   const { systemMetrics, healthStatus, getOverallHealth, getServiceCount, error } = useSystemHealth(isAuthenticated)
+  const { 
+    overviewData, 
+    loading: overviewLoading, 
+    error: overviewError, 
+    lastUpdated,
+    isRefreshing,
+    formatBytes, 
+    formatUptime, 
+    getHealthStatus, 
+    getServiceStatus 
+  } = useOverviewData(isAuthenticated)
 
   // Handle logout with same logic as Sign Out button
   const handleLogout = async () => {
@@ -340,13 +351,8 @@ export default function MetaAIDashboard() {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
         <div className="text-center space-y-6">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-cyan-400 mx-auto"></div>
-          <div>
-            <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 tracking-tight">
-              VORTEX AI Platform
-            </h2>
-            <p className="text-slate-300 font-medium tracking-wide mt-2">Loading Advanced AI Module Management...</p>
-          </div>
+          <VortexLogo size="xl" showSubtitle={true} className="mx-auto animate-pulse" />
+          <p className="text-slate-300 font-medium tracking-wide">Loading Advanced AI Module Management...</p>
         </div>
       </div>
     )
@@ -517,18 +523,9 @@ export default function MetaAIDashboard() {
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-cyan-400 via-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-                <Monitor className="w-6 h-6 text-white" />
-              </div>
-              <div className="relative">
-                <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 tracking-tight leading-tight drop-shadow-2xl hover:scale-105 transition-transform duration-300 cursor-default relative z-10">
-                  VORTEX AI Platform
-                </h1>
-                {/* Subtle glow effect */}
-                <h1 className="absolute top-0 left-0 text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 tracking-tight leading-tight opacity-30 blur-sm -z-10">
-                  VORTEX AI Platform
-                </h1>
+            <div className="flex items-center gap-4 group">
+              <VortexLogo size="lg" showSubtitle={true} className="group-hover:scale-105 transition-transform duration-300" />
+              <div className="hidden sm:block">
                 <p className="text-sm text-slate-300 font-medium tracking-wide">Advanced AI Module Management & Orchestration Platform</p>
               </div>
             </div>
@@ -642,8 +639,8 @@ export default function MetaAIDashboard() {
                             }`} />
                           </div>
                           <span className="text-xs font-bold text-center leading-tight">{item.name}</span>
-                        </div>
-                        
+          </div>
+
                         {/* Enhanced Active State Visual Cues */}
                         {isActive && (
                           <>
@@ -691,45 +688,96 @@ export default function MetaAIDashboard() {
 
           <TabsContent value="overview" className="space-y-6 relative">
             {/* Active Section Visual Indicator */}
-            <div className="absolute -top-2 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500 rounded-full shadow-lg shadow-cyan-500/50"></div>
-            <div className="absolute -top-1 left-4 right-4 h-0.5 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full"></div>
+            <div className="absolute -top-1 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"></div>
+            <div className="absolute -top-0.5 left-1/2 transform -translate-x-1/2 w-16 h-0.5 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full shadow-sm shadow-cyan-400/30"></div>
+            
+            {/* Real-time Status Indicator */}
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${isRefreshing ? 'bg-green-400 animate-pulse' : 'bg-green-500'}`}></div>
+                  <span className="text-sm text-slate-400">
+                    {isRefreshing ? 'Updating...' : 'Live Data'}
+                  </span>
+                </div>
+                {lastUpdated && (
+                  <span className="text-xs text-slate-500">
+                    Last updated: {lastUpdated.toLocaleTimeString()}
+                  </span>
+                )}
+              </div>
+              <div className="text-xs text-slate-500">
+                Auto-refresh every 10s
+              </div>
+            </div>
+
+            {/* Loading State */}
+            {overviewLoading && (
+              <div className="flex items-center justify-center py-8">
+                <div className="flex items-center gap-3 text-cyan-400">
+                  <div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-lg font-medium">Loading system metrics...</span>
+                </div>
+              </div>
+            )}
+            
+            {/* Error State */}
+            {overviewError && (
+              <div className="bg-red-900/20 border border-red-500/50 rounded-lg p-4 mb-6">
+                <div className="flex items-center gap-3 text-red-400">
+                  <div className="w-5 h-5 bg-red-500/20 rounded-full flex items-center justify-center">
+                    <span className="text-xs">!</span>
+                  </div>
+                  <div>
+                    <p className="font-medium">Failed to load system metrics</p>
+                    <p className="text-sm text-red-300 mt-1">{overviewError}</p>
+                  </div>
+                </div>
+              </div>
+            )}
             {/* Enhanced System Metrics with Modern Design */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
               <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-green-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-green-500/20">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm text-green-300 flex items-center gap-2 font-medium">
-                    <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                    <Shield className="w-4 h-4" />
+                    <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center shadow-lg shadow-green-500/30 group-hover:shadow-green-500/50 transition-all duration-300 group-hover:scale-110">
+                    <Shield className="w-4 h-4 text-green-300 drop-shadow-sm" />
                     </div>
                     System Health
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    {systemMetrics.health.toFixed(1)}%
+                  <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-all duration-500">
+                    <span className="transition-all duration-500 ease-in-out">
+                      {overviewData ? overviewData.system.overallHealth.toFixed(1) : '--'}%
+                    </span>
                   </div>
                   <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden">
                     <div 
                       className="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500"
-                      style={{ width: `${systemMetrics.health}%` }}
+                      style={{ width: `${overviewData?.system.overallHealth || 0}%` }}
                     ></div>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">Overall system status</p>
+                  <p className="text-xs text-slate-400 mt-2">
+                    {overviewData ? getHealthStatus(overviewData.system.overallHealth).status : 'Loading...'}
+                  </p>
                 </CardContent>
               </Card>
 
               <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-amber-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-amber-500/20">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm text-amber-300 flex items-center gap-2 font-medium">
-                    <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center">
-                    <Cpu className="w-4 h-4" />
+                    <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center shadow-lg shadow-amber-500/30 group-hover:shadow-amber-500/50 transition-all duration-300 group-hover:scale-110">
+                    <Cpu className="w-4 h-4 text-amber-300 drop-shadow-sm" />
                     </div>
                     Active Processes
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-amber-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    {systemMetrics.processes}
+                  <div className="text-3xl font-bold text-amber-300 mb-3 group-hover:scale-110 transition-all duration-500">
+                    <span className="transition-all duration-500 ease-in-out">
+                      {overviewData ? overviewData.system.activeProcesses : '--'}
+                    </span>
                   </div>
                   <p className="text-xs text-slate-400">Concurrent operations</p>
                   <div className="mt-2 flex items-center gap-1">
@@ -743,44 +791,50 @@ export default function MetaAIDashboard() {
               <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-blue-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm text-blue-300 flex items-center gap-2 font-medium">
-                    <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                    <Activity className="w-4 h-4" />
+                    <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-all duration-300 group-hover:scale-110">
+                    <Activity className="w-4 h-4 text-blue-300 drop-shadow-sm" />
                     </div>
                     Memory Usage
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-blue-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    {systemMetrics.memoryUsage.toFixed(1)}%
+                  <div className="text-3xl font-bold text-blue-300 mb-3 group-hover:scale-110 transition-all duration-500">
+                    <span className="transition-all duration-500 ease-in-out">
+                      {overviewData ? overviewData.system.memoryUsage.percentage.toFixed(1) : '--'}%
+                    </span>
                   </div>
                   <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden">
                     <div 
                       className={`h-full transition-all duration-500 ${
-                        systemMetrics.memoryUsage >= 80 ? 'bg-gradient-to-r from-red-400 to-pink-500' :
-                        systemMetrics.memoryUsage >= 60 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
+                        (overviewData?.system.memoryUsage.percentage || 0) >= 80 ? 'bg-gradient-to-r from-red-400 to-pink-500' :
+                        (overviewData?.system.memoryUsage.percentage || 0) >= 60 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
                         'bg-gradient-to-r from-blue-400 to-cyan-500'
                       }`}
-                      style={{ width: `${systemMetrics.memoryUsage}%` }}
+                      style={{ width: `${overviewData?.system.memoryUsage.percentage || 0}%` }}
                     ></div>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">RAM utilization</p>
+                  <p className="text-xs text-slate-400 mt-2">
+                    {overviewData ? `${formatBytes(overviewData.system.memoryUsage.used)} / ${formatBytes(overviewData.system.memoryUsage.total)}` : 'RAM utilization'}
+                  </p>
                 </CardContent>
               </Card>
 
               <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-purple-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm text-purple-300 flex items-center gap-2 font-medium">
-                    <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                    <Zap className="w-4 h-4" />
+                    <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center shadow-lg shadow-purple-500/30 group-hover:shadow-purple-500/50 transition-all duration-300 group-hover:scale-110">
+                    <Zap className="w-4 h-4 text-purple-300 drop-shadow-sm" />
                     </div>
                     Throughput
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    {systemMetrics.throughput}
+                  <div className="text-3xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-all duration-500">
+                    <span className="transition-all duration-500 ease-in-out">
+                      {overviewData ? overviewData.system.throughput.requestsPerSecond.toFixed(1) : '--'}
+                    </span>
                   </div>
-                  <p className="text-xs text-slate-400">Requests/min</p>
+                  <p className="text-xs text-slate-400">Requests/sec</p>
                   <div className="mt-2 flex items-center gap-1">
                     <div className="w-2 h-2 bg-purple-400 rounded-full animate-ping"></div>
                     <span className="text-xs text-purple-300 font-medium">Live</span>
@@ -791,25 +845,27 @@ export default function MetaAIDashboard() {
               <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-orange-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/20">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm text-orange-300 flex items-center gap-2 font-medium">
-                    <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
-                    <Network className="w-4 h-4" />
+                    <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center shadow-lg shadow-orange-500/30 group-hover:shadow-orange-500/50 transition-all duration-300 group-hover:scale-110">
+                    <Network className="w-4 h-4 text-orange-300 drop-shadow-sm" />
                     </div>
                     Latency
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-orange-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    {systemMetrics.latency.toFixed(0)}ms
+                  <div className="text-3xl font-bold text-orange-300 mb-3 group-hover:scale-110 transition-all duration-500">
+                    <span className="transition-all duration-500 ease-in-out">
+                      {overviewData ? overviewData.system.latency.average.toFixed(1) : '--'}ms
+                    </span>
                   </div>
                   <p className="text-xs text-slate-400">Average response</p>
                   <div className="mt-2 flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${
-                      systemMetrics.latency < 100 ? 'bg-green-400' :
-                      systemMetrics.latency < 300 ? 'bg-yellow-400' : 'bg-red-400'
+                      (overviewData?.system.latency.average || 0) < 100 ? 'bg-green-400' :
+                      (overviewData?.system.latency.average || 0) < 300 ? 'bg-yellow-400' : 'bg-red-400'
                     }`}></div>
                     <span className="text-xs text-slate-400">
-                      {systemMetrics.latency < 100 ? 'Excellent' :
-                       systemMetrics.latency < 300 ? 'Good' : 'Slow'}
+                      {(overviewData?.system.latency.average || 0) < 100 ? 'Excellent' :
+                       (overviewData?.system.latency.average || 0) < 300 ? 'Good' : 'Slow'}
                     </span>
                   </div>
                 </CardContent>
@@ -818,23 +874,27 @@ export default function MetaAIDashboard() {
               <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-green-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-green-500/20">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm text-green-300 flex items-center gap-2 font-medium">
-                    <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                    <Server className="w-4 h-4" />
+                    <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center shadow-lg shadow-green-500/30 group-hover:shadow-green-500/50 transition-all duration-300 group-hover:scale-110">
+                    <Server className="w-4 h-4 text-green-300 drop-shadow-sm" />
                     </div>
                     Uptime
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300">
-                    {systemMetrics.uptime.toFixed(1)}%
+                  <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-all duration-500">
+                    <span className="transition-all duration-500 ease-in-out">
+                      {overviewData ? formatUptime(overviewData.system.uptime.system) : '--'}
+                    </span>
                   </div>
                   <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden">
                     <div 
                       className="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500"
-                      style={{ width: `${systemMetrics.uptime}%` }}
+                      style={{ width: '100%' }}
                     ></div>
                   </div>
-                  <p className="text-xs text-slate-400 mt-2">System availability</p>
+                  <p className="text-xs text-slate-400 mt-2">
+                    {overviewData ? `Service: ${formatUptime(overviewData.system.uptime.service)}` : 'System availability'}
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -853,8 +913,8 @@ export default function MetaAIDashboard() {
                   </div>
                   <Badge className="bg-cyan-500/30 border-cyan-400/50 text-cyan-100 border text-sm px-3 py-1">
                     {modules.filter(m => m.category === 'core').length} Active
-                  </Badge>
-                </div>
+                      </Badge>
+                    </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {modules.filter(m => m.category === 'core').map((module) => {
@@ -867,8 +927,8 @@ export default function MetaAIDashboard() {
                           >
                         <CardHeader className="pb-4">
                           <div className="flex items-start justify-between mb-4">
-                            <div className="w-14 h-14 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-cyan-500/30 group-hover:from-cyan-500/30 group-hover:to-blue-500/30 transition-all duration-300">
-                              <IconComponent className="w-7 h-7 text-cyan-300 group-hover:text-cyan-200 transition-colors duration-300" />
+                            <div className="w-14 h-14 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-cyan-500/30 group-hover:from-cyan-500/30 group-hover:to-blue-500/30 transition-all duration-300 shadow-lg shadow-cyan-500/20 group-hover:shadow-cyan-500/40 group-hover:scale-110">
+                              <IconComponent className="w-7 h-7 text-cyan-300 group-hover:text-cyan-200 transition-colors duration-300 drop-shadow-lg" />
                             </div>
                             <div className="text-right">
                               <div className={`text-3xl font-bold ${getPerformanceColor(module.performance)} group-hover:scale-110 transition-transform duration-300`}>
@@ -929,15 +989,15 @@ export default function MetaAIDashboard() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className="w-1 h-8 rounded-full bg-purple-500/30"></div>
-                    <div>
+                                  <div>
                       <h3 className="text-2xl font-bold text-slate-100">Intelligence & Infrastructure</h3>
                       <p className="text-slate-400 text-sm">AI-powered intelligence and system infrastructure</p>
                     </div>
                   </div>
                   <Badge className="bg-purple-500/30 border-purple-400/50 text-purple-100 border text-sm px-3 py-1">
                     {modules.filter(m => m.category === 'intelligence' || m.category === 'infrastructure').length} Active
-                  </Badge>
-                </div>
+                                    </Badge>
+                                  </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {modules.filter(m => m.category === 'intelligence' || m.category === 'infrastructure').map((module) => {
@@ -975,7 +1035,7 @@ export default function MetaAIDashboard() {
                                   ? 'text-cyan-300 group-hover:text-cyan-100 group-hover:scale-110' 
                                   : 'text-purple-300 group-hover:text-purple-200'
                               }`} />
-                            </div>
+                                </div>
                                 <div className="text-right">
                               <div className={`text-3xl font-bold ${getPerformanceColor(module.performance)} group-hover:scale-110 transition-transform duration-300`}>
                                     {module.performance}%
@@ -1162,8 +1222,8 @@ export default function MetaAIDashboard() {
           {modules.map((module) => (
             <TabsContent key={module.id} value={module.id} className="relative">
               {/* Active Section Visual Indicator */}
-              <div className="absolute -top-2 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500 rounded-full shadow-lg shadow-cyan-500/50"></div>
-              <div className="absolute -top-1 left-4 right-4 h-0.5 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full"></div>
+              <div className="absolute -top-1 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"></div>
+              <div className="absolute -top-0.5 left-1/2 transform -translate-x-1/2 w-16 h-0.5 bg-gradient-to-r from-cyan-400 to-blue-400 rounded-full shadow-sm shadow-cyan-400/30"></div>
               <module.component />
             </TabsContent>
           ))}
@@ -1176,17 +1236,14 @@ export default function MetaAIDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {/* Brand Section */}
             <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-cyan-400 via-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Monitor className="w-6 h-6 text-white" />
+                <div className="flex items-center gap-3">
+                  <VortexLogo size="md" showSubtitle={false} className="group-hover:scale-110 transition-transform duration-300" />
+                  <div>
+                    <p className="text-sm text-slate-300 font-medium bg-gradient-to-r from-cyan-300 to-purple-400 bg-clip-text text-transparent">
+                      AI Platform
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-600">
-                    VORTEX AI
-                  </h3>
-                  <p className="text-sm text-slate-400">Platform</p>
-                </div>
-              </div>
               <p className="text-slate-300 text-sm leading-relaxed">
                 Advanced AI Module Management & Orchestration Platform for the future of intelligent systems.
               </p>
@@ -1200,7 +1257,7 @@ export default function MetaAIDashboard() {
                   <a
                     key={index}
                     href={social.href}
-                    className="w-10 h-10 bg-slate-700/50 hover:bg-cyan-500/20 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 group"
+                    className="w-10 h-10 bg-slate-700/50 hover:bg-cyan-500/20 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 group shadow-lg shadow-slate-700/30 hover:shadow-cyan-500/30"
                     aria-label={social.label}
                   >
                     <social.icon className="w-5 h-5 text-slate-300 group-hover:text-cyan-400 transition-colors duration-300" />
@@ -1272,8 +1329,9 @@ export default function MetaAIDashboard() {
           {/* Bottom Bar */}
           <div className="border-t border-slate-700/50 mt-8 pt-8">
             <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-              <div className="text-slate-400 text-sm">
-                © 2025 VORTEX AI Platform. All rights reserved.
+              <div className="flex items-center gap-2 text-slate-400 text-sm">
+                <VortexLogo size="sm" showSubtitle={false} className="opacity-60" />
+                <span>© 2025. All rights reserved.</span>
               </div>
               <div className="flex space-x-6 text-sm">
                 <a href="#privacy" className="text-slate-400 hover:text-cyan-400 transition-colors duration-300">

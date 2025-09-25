@@ -132,13 +132,29 @@ export function MetaIntegrationOS() {
   const onlineModules = systemModules.filter((m) => m.status === "online").length
 
   return (
-    <SimpleModuleSection
-      title="Meta Integration OS"
-      description="Unified integration and system management platform"
-      icon={<Server className="w-6 h-6 text-cyan-300" />}
-      status="active"
-      performance={87}
-    >
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-cyan-500/30 shadow-lg shadow-cyan-500/20">
+            <Server className="w-6 h-6 text-cyan-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 animate-pulse">
+            Meta Integration OS
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Unified integration and system management platform
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 87%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
       {/* Action Buttons */}
       <div className="flex gap-3 mb-6">
         <Button className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white shadow-lg hover:shadow-cyan-500/25 transition-all duration-300">
@@ -236,33 +252,39 @@ export function MetaIntegrationOS() {
         </Card>
       </div>
 
-      <Tabs defaultValue="integrations" className="space-y-6">
-        <TabsList className="bg-slate-900/50 border border-slate-800">
-          <TabsTrigger
-            value="integrations"
-            className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
-          >
-            Integrations
-          </TabsTrigger>
-          <TabsTrigger
-            value="modules"
-            className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
-          >
-            System Modules
-          </TabsTrigger>
-          <TabsTrigger
-            value="security"
-            className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
-          >
-            Security
-          </TabsTrigger>
-          <TabsTrigger
-            value="monitoring"
-            className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
-          >
-            Monitoring
-          </TabsTrigger>
-        </TabsList>
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-cyan-500/60 hover:shadow-2xl hover:shadow-cyan-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardContent className="pt-6 relative z-10">
+          <Tabs defaultValue="integrations" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-cyan-500/30 transition-all duration-300">
+              <TabsTrigger 
+                value="integrations"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Integrations
+              </TabsTrigger>
+              <TabsTrigger 
+                value="modules"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                System Modules
+              </TabsTrigger>
+              <TabsTrigger 
+                value="security"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Security
+              </TabsTrigger>
+              <TabsTrigger 
+                value="monitoring"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Monitoring
+              </TabsTrigger>
+            </TabsList>
 
         <TabsContent value="integrations" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -439,7 +461,10 @@ export function MetaIntegrationOS() {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
-    </SimpleModuleSection>
+          </Tabs>
+        </CardContent>
+      </Card>
+      </div>
+    </div>
   )
 }

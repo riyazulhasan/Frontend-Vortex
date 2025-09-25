@@ -258,13 +258,29 @@ export function ContextEngine() {
   }
 
   return (
-    <SimpleModuleSection
-      title="Context Management Engine"
-      description="Dynamic context analysis, intelligent retrieval, and contextual reasoning"
-      icon={<Network className="w-6 h-6 text-cyan-300" />}
-      status="active"
-      performance={94}
-    >
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-cyan-500/30 shadow-lg shadow-cyan-500/20">
+            <Network className="w-6 h-6 text-cyan-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 animate-pulse">
+            Context Management Engine
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Dynamic context analysis, intelligent retrieval, and contextual reasoning
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 94%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
       {/* Action Buttons */}
       <div className="flex gap-3 mb-6">
         <Button className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white shadow-lg hover:shadow-cyan-500/25 transition-all duration-300">
@@ -279,104 +295,126 @@ export function ContextEngine() {
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-green-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-green-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-green-500/80 hover:shadow-2xl hover:shadow-green-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-green-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-green-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                <Target className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-lg flex items-center justify-center border border-green-500/30 group-hover:from-green-500/40 group-hover:to-emerald-500/40 group-hover:border-green-400/60 group-hover:shadow-lg group-hover:shadow-green-500/30 group-hover:scale-110 transition-all duration-300">
+                <Target className="w-4 h-4 text-green-300 group-hover:text-green-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Context Accuracy
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {contextMetrics[0].value}%
             </div>
-            <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden mb-2">
+            <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden mb-2 group-hover:bg-slate-600/50 transition-colors duration-300">
               <div 
-                className="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-500 group-hover:from-green-300 group-hover:to-emerald-400"
                 style={{ width: `${contextMetrics[0].value}%` }}
               ></div>
             </div>
-            <p className="text-xs text-slate-400">{contextMetrics[0].description}</p>
+            <p className="text-xs text-slate-400 group-hover:text-green-100 transition-colors duration-300">{contextMetrics[0].description}</p>
           </CardContent>
         </Card>
 
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-amber-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-amber-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-amber-500/80 hover:shadow-2xl hover:shadow-amber-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-amber-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-amber-500/20 rounded-lg flex items-center justify-center">
-                <Clock className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-lg flex items-center justify-center border border-amber-500/30 group-hover:from-amber-500/40 group-hover:to-orange-500/40 group-hover:border-amber-400/60 group-hover:shadow-lg group-hover:shadow-amber-500/30 group-hover:scale-110 transition-all duration-300">
+                <Clock className="w-4 h-4 text-amber-300 group-hover:text-amber-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Retrieval Speed
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-amber-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {contextMetrics[1].value}ms
             </div>
-            <p className="text-xs text-slate-400">{contextMetrics[1].description}</p>
+            <p className="text-xs text-slate-400 group-hover:text-amber-100 transition-colors duration-300">{contextMetrics[1].description}</p>
           </CardContent>
         </Card>
 
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-blue-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-blue-500/80 hover:shadow-2xl hover:shadow-blue-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-blue-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                <Cpu className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-lg flex items-center justify-center border border-blue-500/30 group-hover:from-blue-500/40 group-hover:to-cyan-500/40 group-hover:border-blue-400/60 group-hover:shadow-lg group-hover:shadow-blue-500/30 group-hover:scale-110 transition-all duration-300">
+                <Cpu className="w-4 h-4 text-blue-300 group-hover:text-blue-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Memory Usage
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-blue-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {contextMetrics[2].value}%
             </div>
-            <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden mb-2">
+            <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden mb-2 group-hover:bg-slate-600/50 transition-colors duration-300">
               <div 
                 className={`h-full transition-all duration-500 ${
-                  contextMetrics[2].value >= 80 ? 'bg-gradient-to-r from-red-400 to-pink-500' :
-                  contextMetrics[2].value >= 60 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
-                  'bg-gradient-to-r from-blue-400 to-cyan-500'
+                  contextMetrics[2].value >= 80 ? 'bg-gradient-to-r from-red-400 to-pink-500 group-hover:from-red-300 group-hover:to-pink-400' :
+                  contextMetrics[2].value >= 60 ? 'bg-gradient-to-r from-yellow-400 to-orange-500 group-hover:from-yellow-300 group-hover:to-orange-400' :
+                  'bg-gradient-to-r from-blue-400 to-cyan-500 group-hover:from-blue-300 group-hover:to-cyan-400'
                 }`}
                 style={{ width: `${contextMetrics[2].value}%` }}
               ></div>
             </div>
-            <p className="text-xs text-slate-400">{contextMetrics[2].description}</p>
+            <p className="text-xs text-slate-400 group-hover:text-blue-100 transition-colors duration-300">{contextMetrics[2].description}</p>
           </CardContent>
         </Card>
 
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-purple-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-purple-500/80 hover:shadow-2xl hover:shadow-purple-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-purple-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-lg flex items-center justify-center border border-purple-500/30 group-hover:from-purple-500/40 group-hover:to-pink-500/40 group-hover:border-purple-400/60 group-hover:shadow-lg group-hover:shadow-purple-500/30 group-hover:scale-110 transition-all duration-300">
+                <TrendingUp className="w-4 h-4 text-purple-300 group-hover:text-purple-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Cache Hit Rate
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {contextMetrics[3].value}%
             </div>
-            <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden mb-2">
+            <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden mb-2 group-hover:bg-slate-600/50 transition-colors duration-300">
               <div 
-                className="h-full bg-gradient-to-r from-purple-400 to-pink-500 transition-all duration-500"
+                className="h-full bg-gradient-to-r from-purple-400 to-pink-500 transition-all duration-500 group-hover:from-purple-300 group-hover:to-pink-400"
                 style={{ width: `${contextMetrics[3].value}%` }}
               ></div>
             </div>
-            <p className="text-xs text-slate-400">{contextMetrics[3].description}</p>
+            <p className="text-xs text-slate-400 group-hover:text-purple-100 transition-colors duration-300">{contextMetrics[3].description}</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="bg-slate-900/50 border-slate-800">
-        <CardHeader>
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-cyan-500/60 hover:shadow-2xl hover:shadow-cyan-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardHeader className="relative z-10">
           <div className="flex items-center gap-3">
-            <Brain className="h-6 w-6 text-cyan-400" />
+            <div className="w-10 h-10 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-xl flex items-center justify-center border border-cyan-500/30 group-hover:from-cyan-500/30 group-hover:to-blue-500/30 group-hover:border-cyan-400/50 group-hover:shadow-lg group-hover:shadow-cyan-500/30 group-hover:scale-110 transition-all duration-300">
+              <Brain className="h-6 w-6 text-cyan-400 group-hover:text-cyan-300 group-hover:scale-110 transition-all duration-300" />
+            </div>
             <div>
-              <CardTitle className="text-white">Context Management Workspace</CardTitle>
-              <CardDescription className="text-slate-300">
+              <CardTitle className="text-white group-hover:text-cyan-100 transition-colors duration-300">Context Management Workspace</CardTitle>
+              <CardDescription className="text-slate-300 group-hover:text-cyan-200 transition-colors duration-300">
                 Dynamic context management and intelligent retrieval system
               </CardDescription>
             </div>
@@ -754,6 +792,7 @@ export function ContextEngine() {
           </Tabs>
         </CardContent>
       </Card>
-    </SimpleModuleSection>
+      </div>
+    </div>
   )
 }

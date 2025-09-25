@@ -235,21 +235,61 @@ export function RAGEngine() {
   }
 
   return (
-    <SimpleModuleSection
-      title="RAG Engine"
-      description="Retrieval-Augmented Generation system for intelligent document search and synthesis"
-      icon={<Search className="w-6 h-6 text-emerald-300" />}
-      status="active"
-      performance={88}
-    >
-      <Card className="bg-slate-900/50 border-slate-800">
-        <CardContent className="pt-6">
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-emerald-500/20 to-green-500/20 rounded-2xl flex items-center justify-center border border-emerald-500/30 shadow-lg shadow-emerald-500/20">
+            <Search className="w-6 h-6 text-emerald-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-green-500 to-teal-600 animate-pulse">
+            RAG Engine
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Retrieval-Augmented Generation system for intelligent document search and synthesis
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 88%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-emerald-500/60 hover:shadow-2xl hover:shadow-emerald-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/3 to-green-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardContent className="pt-6 relative z-10">
           <Tabs defaultValue="search" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="search">Search & Generate</TabsTrigger>
-              <TabsTrigger value="knowledge">Knowledge Bases</TabsTrigger>
-              <TabsTrigger value="documents">Documents</TabsTrigger>
-              <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-emerald-500/30 transition-all duration-300">
+              <TabsTrigger 
+                value="search"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500/30 data-[state=active]:to-green-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-emerald-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Search & Generate
+              </TabsTrigger>
+              <TabsTrigger 
+                value="knowledge"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500/30 data-[state=active]:to-green-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-emerald-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Knowledge Bases
+              </TabsTrigger>
+              <TabsTrigger 
+                value="documents"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500/30 data-[state=active]:to-green-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-emerald-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Documents
+              </TabsTrigger>
+              <TabsTrigger 
+                value="analytics"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500/30 data-[state=active]:to-green-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-emerald-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Analytics
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="search" className="space-y-4">
@@ -579,6 +619,7 @@ export function RAGEngine() {
           </Tabs>
         </CardContent>
       </Card>
-    </SimpleModuleSection>
+      </div>
+    </div>
   )
 }

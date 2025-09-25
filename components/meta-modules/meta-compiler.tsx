@@ -180,21 +180,61 @@ export function MetaCompiler() {
   }
 
   return (
-    <SimpleModuleSection
-      title="Meta Compiler"
-      description="Advanced code generation, compilation, and optimization system"
-      icon={<Code className="w-6 h-6 text-purple-300" />}
-      status="active"
-      performance={92}
-    >
-      <Card className="bg-slate-900/50 border-slate-800">
-        <CardContent className="pt-6">
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl flex items-center justify-center border border-purple-500/30 shadow-lg shadow-purple-500/20">
+            <Code className="w-6 h-6 text-purple-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-cyan-600 animate-pulse">
+            Meta Compiler
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Advanced code generation, compilation, and optimization system
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 92%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-purple-500/60 hover:shadow-2xl hover:shadow-purple-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/3 to-pink-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardContent className="pt-6 relative z-10">
           <Tabs defaultValue="compile" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="compile">Compile</TabsTrigger>
-              <TabsTrigger value="templates">Templates</TabsTrigger>
-              <TabsTrigger value="jobs">Jobs</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-purple-500/30 transition-all duration-300">
+              <TabsTrigger 
+                value="compile"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500/30 data-[state=active]:to-pink-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Compile
+              </TabsTrigger>
+              <TabsTrigger 
+                value="templates"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500/30 data-[state=active]:to-pink-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Templates
+              </TabsTrigger>
+              <TabsTrigger 
+                value="jobs"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500/30 data-[state=active]:to-pink-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Jobs
+              </TabsTrigger>
+              <TabsTrigger 
+                value="settings"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500/30 data-[state=active]:to-pink-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Settings
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="compile" className="space-y-4">
@@ -467,6 +507,7 @@ export function MetaCompiler() {
           </Tabs>
         </CardContent>
       </Card>
-    </SimpleModuleSection>
+      </div>
+    </div>
   )
 }

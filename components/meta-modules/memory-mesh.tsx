@@ -263,21 +263,61 @@ export function MemoryMesh() {
   }
 
   return (
-    <SimpleModuleSection
-      title="Memory Mesh"
-      description="Distributed persistent memory network with intelligent data management"
-      icon={<Network className="w-6 h-6 text-violet-300" />}
-      status="active"
-      performance={91}
-    >
-      <Card className="bg-slate-900/50 border-slate-800">
-        <CardContent className="pt-6">
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-violet-500/20 to-purple-500/20 rounded-2xl flex items-center justify-center border border-violet-500/30 shadow-lg shadow-violet-500/20">
+            <Network className="w-6 h-6 text-violet-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-purple-500 to-pink-600 animate-pulse">
+            Memory Mesh
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Distributed persistent memory network with intelligent data management
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 91%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-violet-500/60 hover:shadow-2xl hover:shadow-violet-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-violet-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-violet-500/3 to-purple-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardContent className="pt-6 relative z-10">
           <Tabs defaultValue="overview" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="nodes">Nodes</TabsTrigger>
-              <TabsTrigger value="partitions">Data Partitions</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-violet-500/30 transition-all duration-300">
+              <TabsTrigger 
+                value="overview"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500/30 data-[state=active]:to-purple-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-violet-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Overview
+              </TabsTrigger>
+              <TabsTrigger 
+                value="nodes"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500/30 data-[state=active]:to-purple-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-violet-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Nodes
+              </TabsTrigger>
+              <TabsTrigger 
+                value="partitions"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500/30 data-[state=active]:to-purple-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-violet-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Data Partitions
+              </TabsTrigger>
+              <TabsTrigger 
+                value="settings"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500/30 data-[state=active]:to-purple-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-violet-500/20 text-slate-300 hover:text-white transition-all duration-300"
+              >
+                Settings
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview" className="space-y-4">
@@ -472,10 +512,13 @@ export function MemoryMesh() {
 
                       <div className="space-y-2 mb-3">
                         <div className="flex justify-between text-sm">
-                          <span>Memory Usage</span>
-                          <span>{Math.round((node.used / node.capacity) * 100)}%</span>
+                          <span className="text-slate-400 group-hover:text-cyan-300/80 transition-colors duration-300">Memory Usage</span>
+                          <span className="text-slate-200 group-hover:text-cyan-100 transition-colors duration-300">{Math.round((node.used / node.capacity) * 100)}%</span>
                         </div>
-                        <Progress value={(node.used / node.capacity) * 100} className="h-2" />
+                        <Progress 
+                          value={(node.used / node.capacity) * 100} 
+                          className="h-2 bg-slate-700 group-hover:bg-cyan-500/20 transition-colors duration-300" 
+                        />
                       </div>
 
                       {node.status === "error" && (
@@ -596,10 +639,10 @@ export function MemoryMesh() {
                       {partition.status === "migrating" && (
                         <div className="space-y-2 mb-3">
                           <div className="flex justify-between text-sm">
-                            <span>Migration Progress</span>
-                            <span>34%</span>
+                            <span className="text-slate-400 group-hover:text-cyan-300/80 transition-colors duration-300">Migration Progress</span>
+                            <span className="text-slate-200 group-hover:text-cyan-100 transition-colors duration-300">34%</span>
                           </div>
-                          <Progress value={34} className="h-2" />
+                          <Progress value={34} className="h-2 bg-slate-700 group-hover:bg-cyan-500/20 transition-colors duration-300" />
                         </div>
                       )}
 
@@ -626,19 +669,25 @@ export function MemoryMesh() {
             </TabsContent>
 
             <TabsContent value="settings" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5" />
+              <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-violet-500/60 hover:shadow-2xl hover:shadow-violet-500/20 hover:scale-[1.01] transition-all duration-300">
+                {/* Shimmer Effect */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-violet-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+                {/* Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-violet-500/3 to-purple-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+                <CardHeader className="relative z-10">
+                  <CardTitle className="flex items-center gap-2 text-slate-200 group-hover:text-violet-100 transition-colors duration-300">
+                    <div className="w-8 h-8 bg-gradient-to-br from-violet-500/20 to-purple-500/20 rounded-lg flex items-center justify-center border border-violet-500/30 group-hover:from-violet-500/40 group-hover:to-purple-500/40 group-hover:border-violet-400/60 group-hover:shadow-lg group-hover:shadow-violet-500/30 group-hover:scale-110 transition-all duration-300">
+                      <Settings className="h-5 w-5 text-violet-300 group-hover:text-violet-100 group-hover:scale-110 transition-all duration-300" />
+                    </div>
                     Memory Mesh Configuration
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-6 relative z-10">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Default Replication Factor</label>
+                      <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-violet-200 transition-colors duration-300">Default Replication Factor</label>
                       <Select defaultValue="3">
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-600/50 text-slate-300 hover:border-violet-500/50 hover:bg-slate-700/50 transition-all duration-300">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -651,9 +700,9 @@ export function MemoryMesh() {
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Consistency Level</label>
+                      <label className="text-sm font-medium mb-2 block text-slate-300 group-hover:text-violet-200 transition-colors duration-300">Consistency Level</label>
                       <Select defaultValue="strong">
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-slate-800/50 border-slate-600/50 text-slate-300 hover:border-violet-500/50 hover:bg-slate-700/50 transition-all duration-300">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -736,6 +785,7 @@ export function MemoryMesh() {
           </Tabs>
         </CardContent>
       </Card>
-    </SimpleModuleSection>
+      </div>
+    </div>
   )
 }

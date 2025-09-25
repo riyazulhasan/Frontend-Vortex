@@ -191,13 +191,29 @@ export function PromptEngine() {
   }
 
   return (
-    <SimpleModuleSection
-      title="Advanced Prompt Engine"
-      description="Meta-prompt engineering with advanced optimization and reasoning capabilities"
-      icon={<Brain className="w-6 h-6 text-cyan-300" />}
-      status="active"
-      performance={optimizationMetrics.overall}
-    >
+    <div className="space-y-8">
+      {/* Enhanced Header with Animated Title */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-cyan-500/30 shadow-lg shadow-cyan-500/20">
+            <Brain className="w-6 h-6 text-cyan-300" />
+          </div>
+          <h1 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 animate-pulse">
+            Advanced Prompt Engine
+          </h1>
+        </div>
+        <p className="text-lg text-slate-300 font-medium max-w-3xl mx-auto">
+          Meta-prompt engineering with advanced optimization and reasoning capabilities
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+          <span className="text-sm text-green-400 font-medium">Active</span>
+          <span className="text-slate-400">•</span>
+          <span className="text-sm text-slate-300">Performance: 94%</span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
       {/* Action Buttons */}
       <div className="flex gap-3 mb-6">
         <Button className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white shadow-lg hover:shadow-cyan-500/25 transition-all duration-300" onClick={handleOptimize}>
@@ -210,123 +226,145 @@ export function PromptEngine() {
         </Button>
       </div>
 
-      {/* Metrics Grid */}
+      {/* Enhanced Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-green-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-green-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-green-500/80 hover:shadow-2xl hover:shadow-green-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-green-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-green-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                <Target className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-lg flex items-center justify-center border border-green-500/30 group-hover:from-green-500/40 group-hover:to-emerald-500/40 group-hover:border-green-400/60 group-hover:shadow-lg group-hover:shadow-green-500/30 group-hover:scale-110 transition-all duration-300">
+                <Target className="w-4 h-4 text-green-300 group-hover:text-green-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Clarity Score
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {optimizationMetrics.clarity}%
             </div>
-            <div className="text-xs text-slate-400 mb-2">+2% from last week</div>
-            <p className="text-xs text-slate-400">Prompt clarity and readability</p>
+            <div className="text-xs text-slate-400 mb-2 group-hover:text-green-200 transition-colors duration-300">+2% from last week</div>
+            <p className="text-xs text-slate-400 group-hover:text-green-100 transition-colors duration-300">Prompt clarity and readability</p>
           </CardContent>
         </Card>
 
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-orange-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-orange-500/80 hover:shadow-2xl hover:shadow-orange-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-orange-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-amber-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-orange-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
-                <Layers className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-orange-500/20 to-amber-500/20 rounded-lg flex items-center justify-center border border-orange-500/30 group-hover:from-orange-500/40 group-hover:to-amber-500/40 group-hover:border-orange-400/60 group-hover:shadow-lg group-hover:shadow-orange-500/30 group-hover:scale-110 transition-all duration-300">
+                <Layers className="w-4 h-4 text-orange-300 group-hover:text-orange-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Specificity
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-orange-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {optimizationMetrics.specificity}%
             </div>
-            <div className="text-xs text-slate-400 mb-2">+1% from last week</div>
-            <p className="text-xs text-slate-400">Level of detail and precision</p>
+            <div className="text-xs text-slate-400 mb-2 group-hover:text-orange-200 transition-colors duration-300">+1% from last week</div>
+            <p className="text-xs text-slate-400 group-hover:text-orange-100 transition-colors duration-300">Level of detail and precision</p>
           </CardContent>
         </Card>
 
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-blue-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-blue-500/80 hover:shadow-2xl hover:shadow-blue-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-blue-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-lg flex items-center justify-center border border-blue-500/30 group-hover:from-blue-500/40 group-hover:to-cyan-500/40 group-hover:border-blue-400/60 group-hover:shadow-lg group-hover:shadow-blue-500/30 group-hover:scale-110 transition-all duration-300">
+                <TrendingUp className="w-4 h-4 text-blue-300 group-hover:text-blue-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Effectiveness
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-blue-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {optimizationMetrics.effectiveness}%
             </div>
-            <div className="text-xs text-slate-400 mb-2">+3% from last week</div>
-            <p className="text-xs text-slate-400">Expected performance impact</p>
+            <div className="text-xs text-slate-400 mb-2 group-hover:text-blue-200 transition-colors duration-300">+3% from last week</div>
+            <p className="text-xs text-slate-400 group-hover:text-blue-100 transition-colors duration-300">Expected performance impact</p>
           </CardContent>
         </Card>
 
-        <Card className="group bg-gradient-to-br from-slate-900/80 to-slate-800/50 border-slate-700/50 hover:border-purple-500/60 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 hover:scale-[1.02] backdrop-blur-sm">
-          <CardHeader className="pb-3">
+        <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-purple-500/80 hover:shadow-2xl hover:shadow-purple-500/30 hover:scale-[1.05] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
+          {/* Shimmer Effect */}
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+          {/* Glow Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+          <CardHeader className="pb-3 relative z-10">
             <CardTitle className="text-sm text-purple-300 flex items-center gap-2 font-medium">
-              <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-4 h-4" />
+              <div className="w-8 h-8 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-lg flex items-center justify-center border border-purple-500/30 group-hover:from-purple-500/40 group-hover:to-pink-500/40 group-hover:border-purple-400/60 group-hover:shadow-lg group-hover:shadow-purple-500/30 group-hover:scale-110 transition-all duration-300">
+                <CheckCircle className="w-4 h-4 text-purple-300 group-hover:text-purple-100 group-hover:scale-110 transition-all duration-300" />
               </div>
               Coherence
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative z-10">
             <div className="text-3xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-transform duration-300">
               {optimizationMetrics.coherence}%
             </div>
-            <div className="text-xs text-slate-400 mb-2">+2% from last week</div>
-            <p className="text-xs text-slate-400">Logical flow and consistency</p>
+            <div className="text-xs text-slate-400 mb-2 group-hover:text-purple-200 transition-colors duration-300">+2% from last week</div>
+            <p className="text-xs text-slate-400 group-hover:text-purple-100 transition-colors duration-300">Logical flow and consistency</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="bg-slate-900/50 border-slate-800">
-        <CardHeader>
+      <Card className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-cyan-500/60 hover:shadow-2xl hover:shadow-cyan-500/20 hover:scale-[1.01] transition-all duration-300">
+        {/* Shimmer Effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/5 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
+        {/* Glow Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/3 to-blue-500/3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-lg"></div>
+        <CardHeader className="relative z-10">
           <div className="flex items-center gap-3">
-            <MessageSquare className="h-6 w-6 text-cyan-400" />
+            <div className="w-10 h-10 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-xl flex items-center justify-center border border-cyan-500/30 group-hover:from-cyan-500/30 group-hover:to-blue-500/30 group-hover:border-cyan-400/50 group-hover:shadow-lg group-hover:shadow-cyan-500/30 group-hover:scale-110 transition-all duration-300">
+              <MessageSquare className="h-6 w-6 text-cyan-400 group-hover:text-cyan-300 group-hover:scale-110 transition-all duration-300" />
+            </div>
             <div>
-              <CardTitle className="text-white">Prompt Engineering Workspace</CardTitle>
-              <CardDescription className="text-slate-300">
+              <CardTitle className="text-white group-hover:text-cyan-100 transition-colors duration-300">Prompt Engineering Workspace</CardTitle>
+              <CardDescription className="text-slate-300 group-hover:text-cyan-200 transition-colors duration-300">
                 Advanced prompt processing, optimization, and template management system
               </CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="relative z-10">
           <Tabs defaultValue="optimize" className="space-y-4">
-            <TabsList className="bg-slate-800/50 border border-slate-700">
+            <TabsList className="bg-gradient-to-r from-slate-800/50 to-slate-900/50 border border-slate-700/50 hover:border-cyan-500/30 transition-all duration-300">
               <TabsTrigger
                 value="optimize"
-                className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
               >
                 Optimize
               </TabsTrigger>
               <TabsTrigger
                 value="templates"
-                className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
               >
                 Templates
               </TabsTrigger>
               <TabsTrigger
                 value="advanced"
-                className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
               >
                 Advanced
               </TabsTrigger>
               <TabsTrigger
                 value="history"
-                className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
               >
                 History
               </TabsTrigger>
               <TabsTrigger
                 value="settings"
-                className="data-[state=active]:bg-cyan-500/30 data-[state=active]:text-white text-white"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500/30 data-[state=active]:to-blue-500/30 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyan-500/20 text-slate-300 hover:text-white transition-all duration-300"
               >
                 Settings
               </TabsTrigger>
@@ -720,6 +758,7 @@ export function PromptEngine() {
           </Tabs>
         </CardContent>
       </Card>
-    </SimpleModuleSection>
+      </div>
+    </div>
   )
 }

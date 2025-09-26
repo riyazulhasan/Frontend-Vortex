@@ -1,20 +1,7 @@
 // API Client for VORTEX Backend Services
 // Note: This is for browser/frontend use only
-const API_BASE_URLS = {
-  authService: process.env.NEXT_PUBLIC_AUTH_SERVICE_URL || 'http://192.168.1.60:3009',
-  contextEngine: process.env.NEXT_PUBLIC_CONTEXT_ENGINE_URL || 'http://192.168.1.60:3001',
-  semanticChunker: process.env.NEXT_PUBLIC_SEMANTIC_CHUNKER_URL || 'http://192.168.1.60:3002',
-  multimodalContext: process.env.NEXT_PUBLIC_MULTIMODAL_CONTEXT_URL || 'http://192.168.1.60:3003',
-  metaIntegrationOS: process.env.NEXT_PUBLIC_META_INTEGRATION_OS_URL || 'http://192.168.1.60:3004',
-  superAgentOrchestrator: process.env.NEXT_PUBLIC_SUPER_AGENT_ORCHESTRATOR_URL || 'http://192.168.1.60:3005',
-  routerSystem: process.env.NEXT_PUBLIC_ROUTER_SYSTEM_URL || 'http://192.168.1.60:3006',
-  ragEngine: process.env.NEXT_PUBLIC_RAG_ENGINE_URL || 'http://192.168.1.60:3007',
-  promptEngine: process.env.NEXT_PUBLIC_PROMPT_ENGINE_URL || 'http://localhost:3010',
-  metaCompiler: process.env.NEXT_PUBLIC_META_COMPILER_URL || 'http://localhost:3011',
-  uiUxEngine: process.env.NEXT_PUBLIC_UI_UX_ENGINE_URL || 'http://192.168.1.60:3008',
-  mcpHub: process.env.NEXT_PUBLIC_MCP_HUB_URL || 'http://192.168.1.60:8080',
-  unifiedPluginHost: process.env.NEXT_PUBLIC_UNIFIED_PLUGIN_HOST_URL || 'http://192.168.1.60:8081',
-};
+// 🚀 UNIFIED GATEWAY: All APIs accessible through single endpoint
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://192.168.1.60:8080';
 
 class ApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -71,9 +58,9 @@ class ApiClient {
     }
   }
 
-  // Authentication API
+  // Authentication API - Using Unified Gateway
   async login(credentials: { email: string; password: string }) {
-    return this.request(`${API_BASE_URLS.authService}/login`, {
+    return this.request(`${API_BASE_URL}/login`, {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
@@ -85,46 +72,46 @@ class ApiClient {
     name: string; 
     organization?: string 
   }) {
-    return this.request(`${API_BASE_URLS.authService}/register`, {
+    return this.request(`${API_BASE_URL}/register`, {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
   }
 
   async logout(refreshToken: string) {
-    return this.request(`${API_BASE_URLS.authService}/logout`, {
+    return this.request(`${API_BASE_URL}/auth/logout`, {
       method: 'POST',
       body: JSON.stringify({ refreshToken }),
     });
   }
 
   async getCurrentUser() {
-    return this.request(`${API_BASE_URLS.authService}/me`);
+    return this.request(`${API_BASE_URL}/auth/me`);
   }
 
   async updateProfile(data: { name?: string; organization?: string }) {
-    return this.request(`${API_BASE_URLS.authService}/profile`, {
+    return this.request(`${API_BASE_URL}/auth/profile`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   }
 
   async changePassword(data: { currentPassword: string; newPassword: string }) {
-    return this.request(`${API_BASE_URLS.authService}/password`, {
+    return this.request(`${API_BASE_URL}/auth/password`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   }
 
   async refreshToken(refreshToken: string) {
-    return this.request(`${API_BASE_URLS.authService}/refresh`, {
+    return this.request(`${API_BASE_URL}/auth/refresh`, {
       method: 'POST',
       body: JSON.stringify({ refreshToken }),
     });
   }
 
   async verifyToken(token: string) {
-    return this.request(`${API_BASE_URLS.authService}/verify`, {
+    return this.request(`${API_BASE_URL}/verify`, {
       method: 'POST',
       body: JSON.stringify({ token }),
     });
@@ -132,22 +119,22 @@ class ApiClient {
 
   // Context Engine API
   async createSession(userId: string, title: string, metadata?: Record<string, any>) {
-    return this.request(`${API_BASE_URLS.contextEngine}/sessions`, {
+    return this.request(`${API_BASE_URL}/context/sessions`, {
       method: 'POST',
       body: JSON.stringify({ userId, title, metadata }),
     });
   }
 
   async getSession(sessionId: string) {
-    return this.request(`${API_BASE_URLS.contextEngine}/sessions/${sessionId}`);
+    return this.request(`${API_BASE_URL}/context/sessions/${sessionId}`);
   }
 
   async getUserSessions(userId: string, limit = 50, offset = 0) {
-    return this.request(`${API_BASE_URLS.contextEngine}/users/${userId}/sessions?limit=${limit}&offset=${offset}`);
+    return this.request(`${API_BASE_URL}/context/users/${userId}/sessions?limit=${limit}&offset=${offset}`);
   }
 
   async addMessage(sessionId: string, role: 'user' | 'assistant' | 'system', content: string, metadata?: Record<string, any>, importance = 0.5) {
-    return this.request(`${API_BASE_URLS.contextEngine}/sessions/${sessionId}/messages`, {
+    return this.request(`${API_BASE_URL}/context/sessions/${sessionId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ role, content, metadata, importance }),
     });
@@ -160,46 +147,46 @@ class ApiClient {
     includeEmbeddings?: boolean;
     filters?: any;
   }) {
-    return this.request(`${API_BASE_URLS.contextEngine}/context`, {
+    return this.request(`${API_BASE_URL}/context/context`, {
       method: 'POST',
       body: JSON.stringify(query),
     });
   }
 
   async getCrossSessionContext(userId: string, query: string, limit = 10) {
-    return this.request(`${API_BASE_URLS.contextEngine}/context/cross-session`, {
+    return this.request(`${API_BASE_URL}/context/context/cross-session`, {
       method: 'POST',
       body: JSON.stringify({ userId, query, limit }),
     });
   }
 
   async getMemoryVaultStats(userId: string) {
-    return this.request(`${API_BASE_URLS.contextEngine}/users/${userId}/memory-vault/stats`);
+    return this.request(`${API_BASE_URL}/users/${userId}/memory-vault/stats`);
   }
 
   async updateSession(sessionId: string, updates: any) {
-    return this.request(`${API_BASE_URLS.contextEngine}/sessions/${sessionId}`, {
+    return this.request(`${API_BASE_URL}/context/sessions/${sessionId}`, {
       method: 'PUT',
       body: JSON.stringify(updates),
     });
   }
 
   async deleteSession(sessionId: string) {
-    return this.request(`${API_BASE_URLS.contextEngine}/sessions/${sessionId}`, {
+    return this.request(`${API_BASE_URL}/context/sessions/${sessionId}`, {
       method: 'DELETE',
     });
   }
 
   // Semantic Chunker API
   async chunkText(text: string, options?: any) {
-    return this.request(`${API_BASE_URLS.semanticChunker}/chunk`, {
+    return this.request(`${API_BASE_URL}/semantic/chunk`, {
       method: 'POST',
       body: JSON.stringify({ text, options }),
     });
   }
 
   async batchChunkText(texts: string[], options?: any) {
-    return this.request(`${API_BASE_URLS.semanticChunker}/chunk/batch`, {
+    return this.request(`${API_BASE_URL}/semantic/chunk/batch`, {
       method: 'POST',
       body: JSON.stringify({ texts, options }),
     });
@@ -210,7 +197,7 @@ class ApiClient {
     const formData = new FormData();
     formData.append('image', imageFile);
     
-    return this.request(`${API_BASE_URLS.multimodalContext}/upload/image`, {
+    return this.request(`${API_BASE_URL}/multimodal/upload/image`, {
       method: 'POST',
       body: formData,
       headers: {}, // Let browser set Content-Type for FormData
@@ -221,7 +208,7 @@ class ApiClient {
     const formData = new FormData();
     formData.append('audio', audioFile);
     
-    return this.request(`${API_BASE_URLS.multimodalContext}/upload/audio`, {
+    return this.request(`${API_BASE_URL}/multimodal/upload/audio`, {
       method: 'POST',
       body: formData,
       headers: {}, // Let browser set Content-Type for FormData
@@ -229,45 +216,45 @@ class ApiClient {
   }
 
   async uploadText(text: string, metadata?: any) {
-    return this.request(`${API_BASE_URLS.multimodalContext}/upload/text`, {
+    return this.request(`${API_BASE_URL}/multimodal/upload/text`, {
       method: 'POST',
       body: JSON.stringify({ text, metadata }),
     });
   }
 
   async searchMultimodal(query: string, types?: string[], limit = 10, threshold = 0.7) {
-    return this.request(`${API_BASE_URLS.multimodalContext}/search`, {
+    return this.request(`${API_BASE_URL}/multimodal/search`, {
       method: 'POST',
       body: JSON.stringify({ query, types, limit, threshold }),
     });
   }
 
   async getMultimodalItems(type: 'text' | 'image' | 'audio', limit = 50, offset = 0) {
-    return this.request(`${API_BASE_URLS.multimodalContext}/items/${type}?limit=${limit}&offset=${offset}`);
+    return this.request(`${API_BASE_URL}/multimodal/items/${type}?limit=${limit}&offset=${offset}`);
   }
 
   async getMultimodalItem(itemId: string) {
-    return this.request(`${API_BASE_URLS.multimodalContext}/items/${itemId}`);
+    return this.request(`${API_BASE_URL}/multimodal/items/${itemId}`);
   }
 
   async getMultimodalStats() {
-    return this.request(`${API_BASE_URLS.multimodalContext}/stats`);
+    return this.request(`${API_BASE_URL}/multimodal/stats`);
   }
 
   // MCP Hub API
   async getTools() {
-    return this.request(`${API_BASE_URLS.mcpHub}/tools`);
+    return this.request(`${API_BASE_URL}/mcp/tools`);
   }
 
   async executeTool(tool: string, params: Record<string, any>, preferredServer?: string) {
-    return this.request(`${API_BASE_URLS.mcpHub}/tools/execute`, {
+    return this.request(`${API_BASE_URL}/mcp/tools/execute`, {
       method: 'POST',
       body: JSON.stringify({ tool, params, preferredServer }),
     });
   }
 
   async reloadServers(servers: any[]) {
-    return this.request(`${API_BASE_URLS.mcpHub}/admin/reload`, {
+    return this.request(`${API_BASE_URL}/mcp/admin/reload`, {
       method: 'POST',
       body: JSON.stringify(servers),
     });
@@ -275,7 +262,7 @@ class ApiClient {
 
   // Unified Plugin Host API
   async invokePlugin(slot: string, op: string, payload: any, tenant?: string) {
-    return this.request(`${API_BASE_URLS.unifiedPluginHost}/v1/invoke`, {
+    return this.request(`${API_BASE_URL}/plugin/v1/invoke`, {
       method: 'POST',
       body: JSON.stringify({ slot, op, payload, tenant }),
     });
@@ -283,107 +270,107 @@ class ApiClient {
 
   // Meta Integration OS API
   async getIntegrations() {
-    return this.request(`${API_BASE_URLS.metaIntegrationOS}/integrations`);
+    return this.request(`${API_BASE_URL}/meta/integrations`);
   }
 
   async getSystemModules() {
-    return this.request(`${API_BASE_URLS.metaIntegrationOS}/modules`);
+    return this.request(`${API_BASE_URL}/meta/modules`);
   }
 
   async getSystemOverview() {
-    return this.request(`${API_BASE_URLS.metaIntegrationOS}/overview`);
+    return this.request(`${API_BASE_URL}/meta/overview`);
   }
 
   async createIntegration(data: any) {
-    return this.request(`${API_BASE_URLS.metaIntegrationOS}/integrations`, {
+    return this.request(`${API_BASE_URL}/meta/integrations`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
   async syncIntegration(id: string) {
-    return this.request(`${API_BASE_URLS.metaIntegrationOS}/integrations/${id}/sync`, {
+    return this.request(`${API_BASE_URL}/meta/integrations/${id}/sync`, {
       method: 'POST',
     });
   }
 
   // Super Agent Orchestrator API
   async getAgents() {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/agents`);
+    return this.request(`${API_BASE_URL}/agent/agents`);
   }
 
   async getTasks() {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/tasks`);
+    return this.request(`${API_BASE_URL}/agent/tasks`);
   }
 
   async getWorkflows() {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/workflows`);
+    return this.request(`${API_BASE_URL}/agent/workflows`);
   }
 
   async createAgent(data: any) {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/agents`, {
+    return this.request(`${API_BASE_URL}/agent/agents`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
   async createTask(data: any) {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/tasks`, {
+    return this.request(`${API_BASE_URL}/agent/tasks`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
   async createWorkflow(data: any) {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/workflows`, {
+    return this.request(`${API_BASE_URL}/agent/workflows`, {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
   async deployAgent(agentId: string) {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/agents/${agentId}/deploy`, {
+    return this.request(`${API_BASE_URL}/agent/agents/${agentId}/deploy`, {
       method: 'POST',
     });
   }
 
   async assignTask(taskId: string, agentIds: string[]) {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/tasks/${taskId}/assign`, {
+    return this.request(`${API_BASE_URL}/agent/tasks/${taskId}/assign`, {
       method: 'POST',
       body: JSON.stringify({ agentIds }),
     });
   }
 
   async startWorkflow(workflowId: string) {
-    return this.request(`${API_BASE_URLS.superAgentOrchestrator}/workflows/${workflowId}/start`, {
+    return this.request(`${API_BASE_URL}/agent/workflows/${workflowId}/start`, {
       method: 'POST',
     });
   }
 
   // Router System API
   async getRoutes() {
-    return this.request(`${API_BASE_URLS.routerSystem}/routes`);
+    return this.request(`${API_BASE_URL}/router/routes`);
   }
 
   async getLoadBalancers() {
-    return this.request(`${API_BASE_URLS.routerSystem}/load-balancers`);
+    return this.request(`${API_BASE_URL}/router/load-balancers`);
   }
 
   async getServers() {
-    return this.request(`${API_BASE_URLS.routerSystem}/servers`);
+    return this.request(`${API_BASE_URL}/router/servers`);
   }
 
   // RAG Engine API
   async getDocuments() {
-    return this.request(`${API_BASE_URLS.ragEngine}/documents`);
+    return this.request(`${API_BASE_URL}/rag/documents`);
   }
 
   async getKnowledgeBases() {
-    return this.request(`${API_BASE_URLS.ragEngine}/knowledge-bases`);
+    return this.request(`${API_BASE_URL}/rag/knowledge-bases`);
   }
 
   async searchDocuments(query: string, options?: any) {
-    return this.request(`${API_BASE_URLS.ragEngine}/query`, {
+    return this.request(`${API_BASE_URL}/rag/query`, {
       method: 'POST',
       body: JSON.stringify({ query, ...options }),
     });
@@ -391,76 +378,76 @@ class ApiClient {
 
   // UI/UX Engine API
   async getDesignSystems() {
-    return this.request(`${API_BASE_URLS.uiUxEngine}/design-systems`);
+    return this.request(`${API_BASE_URL}/ui/design-systems`);
   }
 
   async getThemes() {
-    return this.request(`${API_BASE_URLS.uiUxEngine}/themes`);
+    return this.request(`${API_BASE_URL}/ui/themes`);
   }
 
   async getComponents() {
-    return this.request(`${API_BASE_URLS.uiUxEngine}/components`);
+    return this.request(`${API_BASE_URL}/ui/components`);
   }
 
-  // Prompt Engine methods
+  // Prompt Engine methods - Using Unified Gateway
   async getPromptMetrics() {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/metrics`);
+    return this.request(`${API_BASE_URL}/prompt/metrics`);
   }
 
   async getPromptTemplates() {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/templates`);
+    return this.request(`${API_BASE_URL}/prompt/templates`);
   }
 
   async getPromptHistory(limit = 10, offset = 0) {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/history?limit=${limit}&offset=${offset}`);
+    return this.request(`${API_BASE_URL}/prompt/history?limit=${limit}&offset=${offset}`);
   }
 
   async getPromptWorkspace() {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace`);
+    return this.request(`${API_BASE_URL}/prompt/workspace`);
+  }
+
+  async getWorkspaceStats() {
+    return this.request(`${API_BASE_URL}/prompt/workspace/stats`);
+  }
+
+  async getWorkspaceActivity(limit = 5, offset = 0) {
+    return this.request(`${API_BASE_URL}/prompt/workspace/activity?limit=${limit}&offset=${offset}`);
+  }
+
+  async getWorkspaceAnalytics() {
+    return this.request(`${API_BASE_URL}/prompt/workspace/analytics`);
   }
 
   async optimizePrompt(prompt: string, optimizationType = 'general') {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/optimize`, {
+    return this.request(`${API_BASE_URL}/prompt/optimize`, {
       method: 'POST',
       body: JSON.stringify({ prompt, optimizationType }),
     });
   }
 
   async updatePromptMetrics(metrics: any) {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/metrics/update`, {
+    return this.request(`${API_BASE_URL}/prompt/metrics/update`, {
       method: 'POST',
       body: JSON.stringify(metrics),
     });
   }
 
-  // Workspace methods
-  async getWorkspaceStats() {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace/stats`);
-  }
-
-  async getWorkspaceActivity(limit = 10, offset = 0) {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace/activity?limit=${limit}&offset=${offset}`);
-  }
-
-  async getWorkspaceAnalytics() {
-    return this.request(`${API_BASE_URLS.promptEngine}/api/workspace/analytics`);
-  }
 
   // RAG Engine methods
   async getRAGMetrics() {
-    return this.request(`${API_BASE_URLS.ragEngine}/api/metrics`);
+    return this.request(`${API_BASE_URL}/rag/api/metrics`);
   }
 
   async getRAGKnowledgeBases() {
-    return this.request(`${API_BASE_URLS.ragEngine}/api/knowledge-bases`);
+    return this.request(`${API_BASE_URL}/rag/api/knowledge-bases`);
   }
 
   async getRAGAnalytics() {
-    return this.request(`${API_BASE_URLS.ragEngine}/api/analytics`);
+    return this.request(`${API_BASE_URL}/rag/api/analytics`);
   }
 
   async searchRAGDocuments(query: string, knowledgeBaseId?: string) {
-    return this.request(`${API_BASE_URLS.ragEngine}/api/search`, {
+    return this.request(`${API_BASE_URL}/rag/api/search`, {
       method: 'POST',
       body: JSON.stringify({ query, knowledgeBaseId }),
     });
@@ -468,46 +455,94 @@ class ApiClient {
 
   // Meta Compiler methods
   async getMetaCompilerStats() {
-    return this.request(`${API_BASE_URLS.metaCompiler}/api/stats`);
+    return this.request(`${API_BASE_URL}/compiler/stats`);
   }
 
   async compileCode(sourceCode: string, language: string, optimizationLevel = 'medium') {
-    return this.request(`${API_BASE_URLS.metaCompiler}/api/compile`, {
+    return this.request(`${API_BASE_URL}/compiler/compile`, {
       method: 'POST',
       body: JSON.stringify({ sourceCode, language, optimizationLevel }),
     });
   }
 
   async getCompilationHistory(limit = 10, offset = 0) {
-    return this.request(`${API_BASE_URLS.metaCompiler}/api/history?limit=${limit}&offset=${offset}`);
+    return this.request(`${API_BASE_URL}/compiler/history?limit=${limit}&offset=${offset}`);
   }
 
-  // Health checks
+  // Router System methods
+  async getRouterHealth() {
+    return this.request(`${API_BASE_URL}/router/health`);
+  }
+
+  async getRoutes(limit = 50, offset = 0, status?: string, method?: string) {
+    const params = new URLSearchParams({
+      limit: limit.toString(),
+      offset: offset.toString(),
+      ...(status && { status }),
+      ...(method && { method })
+    });
+    return this.request(`${API_BASE_URL}/router/routes?${params}`);
+  }
+
+  async getRoute(id: string) {
+    return this.request(`${API_BASE_URL}/router/routes/${id}`);
+  }
+
+  async createRoute(routeData: any) {
+    return this.request(`${API_BASE_URL}/router/routes`, {
+      method: 'POST',
+      body: JSON.stringify(routeData),
+    });
+  }
+
+  async updateRoute(id: string, updates: any) {
+    return this.request(`${API_BASE_URL}/router/routes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+  }
+
+  async deleteRoute(id: string) {
+    return this.request(`${API_BASE_URL}/router/routes/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getLoadBalancers() {
+    return this.request(`${API_BASE_URL}/router/load-balancers`);
+  }
+
+  async getRouterAnalytics(period = '24h') {
+    return this.request(`${API_BASE_URL}/router/analytics?period=${period}`);
+  }
+
+  async getRouterSettings() {
+    return this.request(`${API_BASE_URL}/router/settings`);
+  }
+
+  async updateRouterSettings(settings: any) {
+    return this.request(`${API_BASE_URL}/router/settings`, {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  // Health checks - Using Unified Gateway
   async getHealthStatus() {
     const healthChecks = await Promise.allSettled([
-      this.request(`${API_BASE_URLS.contextEngine}/health`),
-      this.request(`${API_BASE_URLS.semanticChunker}/health`),
-      this.request(`${API_BASE_URLS.multimodalContext}/health`),
-      this.request(`${API_BASE_URLS.metaIntegrationOS}/health`),
-      this.request(`${API_BASE_URLS.superAgentOrchestrator}/health`),
-      this.request(`${API_BASE_URLS.routerSystem}/health`),
-      this.request(`${API_BASE_URLS.ragEngine}/health`),
-      this.request(`${API_BASE_URLS.uiUxEngine}/health`),
-      this.request(`${API_BASE_URLS.mcpHub}/healthz`),
-      this.request(`${API_BASE_URLS.unifiedPluginHost}/health`),
+      this.request(`${API_BASE_URL}/context/health`),
+      this.request(`${API_BASE_URL}/rag/health`),
+      this.request(`${API_BASE_URL}/prompt/health`),
+      this.request(`${API_BASE_URL}/compiler/health`),
+      this.request(`${API_BASE_URL}/monitor/overview`),
     ]);
 
     return {
       contextEngine: healthChecks[0].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      semanticChunker: healthChecks[1].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      multimodalContext: healthChecks[2].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      metaIntegrationOS: healthChecks[3].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      superAgentOrchestrator: healthChecks[4].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      routerSystem: healthChecks[5].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      ragEngine: healthChecks[6].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      uiUxEngine: healthChecks[7].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      mcpHub: healthChecks[8].status === 'fulfilled' ? 'healthy' : 'unhealthy',
-      unifiedPluginHost: healthChecks[9].status === 'fulfilled' ? 'healthy' : 'unhealthy',
+      ragEngine: healthChecks[1].status === 'fulfilled' ? 'healthy' : 'unhealthy',
+      promptEngine: healthChecks[2].status === 'fulfilled' ? 'healthy' : 'unhealthy',
+      metaCompiler: healthChecks[3].status === 'fulfilled' ? 'healthy' : 'unhealthy',
+      unifiedPluginHost: healthChecks[4].status === 'fulfilled' ? 'healthy' : 'unhealthy',
     };
   }
 }

@@ -9,7 +9,8 @@ import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SimpleModuleSection } from "@/components/ui/simple-module-section"
-import { Route, Activity, Settings, BarChart3, Zap, Globe, AlertTriangle, Plus, Trash2, Edit, Save, RefreshCw, TrendingUp, Server, Shield, Clock, Users, Database, Network } from "lucide-react"
+import { Route, Activity, Settings, BarChart3, Zap, Globe, AlertTriangle, Plus, Trash2, Edit, Save, RefreshCw, TrendingUp, Server, Shield, Clock, Users, Database, Network, Loader2 } from "lucide-react"
+import { useRouterSystem } from "@/hooks/use-router-system"
 
 interface RouteConfig {
   id: string
@@ -468,12 +469,12 @@ export function RouterSystem() {
                                 </Select>
                               </div>
                             ) : (
-                              <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2">
                                 <Badge variant="outline" className="text-xs bg-indigo-500/20 text-indigo-300 border-indigo-500/30">
-                                  {route.method}
-                                </Badge>
+                                {route.method}
+                              </Badge>
                                 <span className="font-mono text-sm text-slate-200">{route.path}</span>
-                              </div>
+                            </div>
                             )}
                             {editingRoute === route.id ? (
                               <Input
@@ -503,8 +504,8 @@ export function RouterSystem() {
                           ) : (
                             <div className="flex gap-1">
                               <Button variant="ghost" size="sm" onClick={() => toggleRoute(route.id)} className="h-6 px-2 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-300">
-                                {route.status === "active" ? "Disable" : "Enable"}
-                              </Button>
+                            {route.status === "active" ? "Disable" : "Enable"}
+                          </Button>
                               <Button variant="ghost" size="sm" onClick={() => startEditingRoute(route.id)} className="h-6 px-2 hover:bg-blue-500/20 text-slate-300 hover:text-blue-300">
                                 <Edit className="h-3 w-3" />
                               </Button>
@@ -765,12 +766,12 @@ export function RouterSystem() {
                           <div className="flex items-center gap-2">
                             <TrendingUp className={`h-4 w-4 ${colors.trend}`} />
                             <span className={`text-sm font-medium ${colors.trend}`}>
-                              {metric.trend}
+                          {metric.trend}
                             </span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                   );
                 })}
               </div>

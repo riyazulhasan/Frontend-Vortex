@@ -41,7 +41,7 @@ export interface TemplateUseResult {
   parameters: Record<string, string>;
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_PROMPT_ENGINE_URL || 'http://192.168.1.60:3010';
+const API_BASE_URL = process.env.NEXT_PUBLIC_UNIFIED_GATEWAY_URL || 'http://192.168.1.60:8080';
 
 export function useTemplates() {
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
@@ -161,10 +161,10 @@ export function useTemplates() {
       setIsLoading(true);
       setError(null);
 
-      const response = await apiClient.getPromptTemplates() as { success: boolean; data: PromptTemplate[]; error?: string };
+      const response = await apiClient.getPromptTemplates() as { success: boolean; data: { templates: PromptTemplate[] }; error?: string };
       
       if (response.success) {
-        setTemplates(response.data);
+        setTemplates(response.data.templates || []);
         setError(null); // Clear any previous errors
       } else {
         throw new Error(response.error || 'Failed to fetch templates');

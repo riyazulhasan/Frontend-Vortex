@@ -461,7 +461,7 @@ export function MetaCompiler() {
                 <div className="flex items-center gap-2 text-slate-400">
                   <Loader2 className="h-5 w-5 animate-spin" />
                   <span>Loading statistics...</span>
-                </div>
+            </div>
               </CardContent>
             </Card>
           </div>
@@ -568,23 +568,23 @@ export function MetaCompiler() {
 
                   {compiledOutput && (
                       <div className="space-y-2">
-                        <div className="flex gap-2">
+                    <div className="flex gap-2">
                           <Button 
                             variant="outline" 
                             className="flex-1 gap-2 bg-transparent hover:bg-purple-500/10 hover:border-purple-500/50 transition-all duration-300"
                             onClick={handleDownload}
                           >
-                            <Download className="h-4 w-4" />
-                            Download
-                          </Button>
+                        <Download className="h-4 w-4" />
+                        Download
+                      </Button>
                           <Button 
                             variant="outline" 
                             className="gap-2 bg-transparent hover:bg-purple-500/10 hover:border-purple-500/50 transition-all duration-300"
                             onClick={handleExport}
                           >
-                            <FileText className="h-4 w-4" />
-                            Export
-                          </Button>
+                        <FileText className="h-4 w-4" />
+                        Export
+                      </Button>
                         </div>
                         {(downloadFeedback || exportFeedback) && (
                           <div className="flex items-center gap-2 text-sm">
@@ -602,7 +602,7 @@ export function MetaCompiler() {
                             )}
                           </div>
                         )}
-                      </div>
+                    </div>
                   )}
                 </div>
               </div>
@@ -662,28 +662,28 @@ export function MetaCompiler() {
                 </Button>
               </div>
 
-                <div className="space-y-3">
+              <div className="space-y-3">
                 {compilationJobs.map((job) => (
                   <Card key={job.id}>
-                      <CardContent className="pt-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-3">
+                    <CardContent className="pt-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-3">
                           {getStatusIcon(job.status)}
-                            <div>
+                          <div>
                             <p className="text-sm font-medium">{job.name}</p>
-                              <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {job.language} • {formatFileSize(job.inputSize)}
                               {job.outputSize && ` → ${formatFileSize(job.outputSize)}`}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                          <Badge variant="outline">{job.status}</Badge>
-                            <p className="text-xs text-muted-foreground mt-1">
-                            {formatDuration(job.startTime, job.endTime)}
                             </p>
                           </div>
                         </div>
+                        <div className="text-right">
+                          <Badge variant="outline">{job.status}</Badge>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {formatDuration(job.startTime, job.endTime)}
+                          </p>
+                        </div>
+                      </div>
 
                       {job.status === "compiling" && (
                         <div className="space-y-1 mb-3">
@@ -696,33 +696,33 @@ export function MetaCompiler() {
                       )}
 
                       {(job.errors.length > 0 || job.warnings.length > 0) && (
-                          <div className="space-y-2">
+                        <div className="space-y-2">
                           {job.errors.length > 0 && (
-                              <div>
-                                <p className="text-xs font-medium text-red-500 mb-1">Errors:</p>
+                            <div>
+                              <p className="text-xs font-medium text-red-500 mb-1">Errors:</p>
                               {job.errors.map((error, index) => (
-                                  <p key={index} className="text-xs text-red-400">
-                                    {error}
-                                  </p>
-                                ))}
-                              </div>
-                            )}
+                                <p key={index} className="text-xs text-red-400">
+                                  {error}
+                                </p>
+                              ))}
+                            </div>
+                          )}
                           {job.warnings.length > 0 && (
-                              <div>
-                                <p className="text-xs font-medium text-yellow-500 mb-1">Warnings:</p>
+                            <div>
+                              <p className="text-xs font-medium text-yellow-500 mb-1">Warnings:</p>
                               {job.warnings.map((warning, index) => (
-                                  <p key={index} className="text-xs text-yellow-400">
-                                    {warning}
-                                  </p>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                                <p key={index} className="text-xs text-yellow-400">
+                                  {warning}
+                                </p>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </TabsContent>
 
             <TabsContent value="settings" className="space-y-4">

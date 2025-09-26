@@ -706,7 +706,7 @@ export function PromptEngine() {
                         </div>
                         <div className="text-2xl font-bold text-cyan-300">{Math.round(history[0]?.score || 0)}%</div>
                         <div className="text-xs text-slate-400 mt-1">
-                          {history[0]?.improvements.slice(0, 2).join(", ")}
+                          {(history[0]?.improvements || []).slice(0, 2).join(", ")}
                         </div>
                       </div>
                     </div>
@@ -1095,12 +1095,12 @@ export function PromptEngine() {
                                 <span className="text-cyan-300">{Math.round(project.averageScore)}%</span>
                               </div>
                               <div className="flex items-center gap-1 flex-wrap">
-                                {project.tags.map((tag) => (
+                                {(project.tags || []).map((tag) => (
                                   <Badge key={tag} variant="outline" className="text-xs border-slate-500/30 text-slate-300">
                                     {tag}
-                            </Badge>
-                          ))}
-                        </div>
+                                  </Badge>
+                                ))}
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
@@ -1416,8 +1416,8 @@ export function PromptEngine() {
                           </div>
                         </div>
                         <div className="text-sm text-slate-300">
-                          <strong>Improvements:</strong> {result.improvements.slice(0, 2).join(", ")}
-                          {result.improvements.length > 2 && "..."}
+                          <strong>Improvements:</strong> {(result.improvements || []).slice(0, 2).join(", ")}
+                          {(result.improvements || []).length > 2 && "..."}
                         </div>
                       </CardContent>
                     </Card>

@@ -101,7 +101,7 @@ export const useOverviewData = (isAuthenticated: boolean) => {
         throw new Error('No access token found');
       }
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_AUTH_SERVICE_URL}/monitor/overview`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_UNIFIED_GATEWAY_URL || 'http://192.168.1.60:8080'}/monitor/overview`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -113,8 +113,12 @@ export const useOverviewData = (isAuthenticated: boolean) => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      setOverviewData(data);
+      const apiResponse = await response.json();
+      if (apiResponse.success && apiResponse.data) {
+        setOverviewData(apiResponse.data);
+      } else {
+        throw new Error('Invalid API response format');
+      }
       setLastUpdated(new Date());
     } catch (err) {
       console.error('Error fetching overview data:', err);

@@ -240,7 +240,7 @@ export function usePromptEngine(): UsePromptEngineReturn {
       const response = await apiClient.getPromptHistory(limit, offset)
       
       if (response.success) {
-        setHistory(response.data)
+        setHistory(response.data.history || [])
       } else {
         setHistoryError(response.error || 'Failed to fetch history')
       }

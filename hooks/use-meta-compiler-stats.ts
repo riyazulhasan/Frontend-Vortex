@@ -33,7 +33,7 @@ export function useMetaCompilerStats() {
 
   const fetchStatsCards = useCallback(async () => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_META_COMPILER_URL}/api/stats/cards`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_UNIFIED_GATEWAY_URL || 'http://192.168.1.60:8080'}/compiler/stats`);
       if (!response.ok) {
         throw new Error('Failed to fetch stats cards');
       }
@@ -51,7 +51,7 @@ export function useMetaCompilerStats() {
 
   const fetchCompilationStats = useCallback(async () => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_META_COMPILER_URL}/api/stats`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_UNIFIED_GATEWAY_URL || 'http://192.168.1.60:8080'}/compiler/stats`);
       if (!response.ok) {
         throw new Error('Failed to fetch compilation stats');
       }

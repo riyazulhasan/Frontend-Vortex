@@ -545,6 +545,73 @@ class ApiClient {
       unifiedPluginHost: healthChecks[4].status === 'fulfilled' ? 'healthy' : 'unhealthy',
     };
   }
+
+  // =============================================================================
+  // ADMIN PANEL APIs
+  // =============================================================================
+
+  // Admin Panel Health
+  async getAdminHealth() {
+    return this.request(`${API_BASE_URL}/admin/health`);
+  }
+
+  // Get all database tables
+  async getAdminTables() {
+    return this.request(`${API_BASE_URL}/admin/tables`);
+  }
+
+  // Get table data with pagination and filtering
+  async getAdminTableData(tableName: string, page = 1, limit = 10, search = '', sortBy = 'createdAt', sortOrder = 'desc') {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+      search,
+      sortBy,
+      sortOrder
+    });
+    return this.request(`${API_BASE_URL}/admin/tables/${tableName}?${params}`);
+  }
+
+  // Get single record
+  async getAdminRecord(tableName: string, id: string) {
+    return this.request(`${API_BASE_URL}/admin/tables/${tableName}/${id}`);
+  }
+
+  // Create new record
+  async createAdminRecord(tableName: string, data: any) {
+    return this.request(`${API_BASE_URL}/admin/tables/${tableName}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Update record
+  async updateAdminRecord(tableName: string, id: string, data: any) {
+    return this.request(`${API_BASE_URL}/admin/tables/${tableName}/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Delete record
+  async deleteAdminRecord(tableName: string, id: string) {
+    return this.request(`${API_BASE_URL}/admin/tables/${tableName}/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Get admin statistics
+  async getAdminStats() {
+    return this.request(`${API_BASE_URL}/admin/stats`);
+  }
+
+  // Bulk operations
+  async bulkAdminOperation(operation: string, tableName: string, ids: string[], data?: any) {
+    return this.request(`${API_BASE_URL}/admin/bulk/${operation}`, {
+      method: 'POST',
+      body: JSON.stringify({ tableName, ids, data }),
+    });
+  }
 }
 
 export const apiClient = new ApiClient();

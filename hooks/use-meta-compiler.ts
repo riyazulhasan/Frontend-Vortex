@@ -49,6 +49,13 @@ export function useMetaCompiler() {
   const [error, setError] = useState<string | null>(null);
   const [isCompiling, setIsCompiling] = useState(false);
 
+  // Ensure history is always an array
+  useEffect(() => {
+    if (!Array.isArray(history)) {
+      setHistory([]);
+    }
+  }, [history]);
+
   // Mock data for fallback
   const mockStats: CompilationStats = {
     totalCompilations: 1247,
@@ -129,7 +136,7 @@ export function useMetaCompiler() {
       const response = await apiClient.getCompilationHistory(limit, offset);
       
       if (response.success) {
-        setHistory(response.data);
+        setHistory(Array.isArray(response.data) ? response.data : []);
       } else {
         throw new Error(response.error || 'Failed to fetch history');
       }
@@ -155,25 +162,48 @@ export function useMetaCompiler() {
       if (response.success) {
         const result = response.data;
         
+        // Debug logging
+        console.log('=== META COMPILER DEBUG ===');
+        console.log('Full API Response:', JSON.stringify(result, null, 2));
+        console.log('Execution object:', result.execution);
+        console.log('Execution output:', result.execution?.output);
+        console.log('Execution success:', result.execution?.success);
+        console.log('Status:', result.status);
+        
         // Add to history
         const newHistoryItem: CompilationHistory = {
           id: result.id,
           sourceCode: result.sourceCode,
-          compiledOutput: result.compiledOutput,
+          compiledOutput: result.execution?.output || result.optimizedCode || result.compiledOutput || '',
           language: result.language,
           optimizationLevel: result.optimizationLevel,
           timestamp: result.timestamp,
-          success: true,
-          errors: [],
-          warnings: []
+          success: result.status === 'success',
+          errors: result.errors || [],
+          warnings: result.warnings || []
         };
         
-        setHistory(prev => [newHistoryItem, ...prev]);
+        setHistory(prev => [newHistoryItem, ...(prev || [])]);
         
         // Update stats
         await fetchStats();
         
-        return result;
+        // Return the result in the expected format
+        return {
+          id: result.id,
+          sourceCode: result.sourceCode,
+          compiledOutput: result.execution?.output || result.optimizedCode || result.compiledOutput || '',
+          language: result.language,
+          optimizationLevel: result.optimizationLevel,
+          compilationTime: result.compilationTime || 0,
+          outputSize: result.outputSize || 0,
+          originalSize: result.originalSize || 0,
+          compressionRatio: result.compressionRatio || 0,
+          warnings: result.warnings || [],
+          errors: result.errors || [],
+          timestamp: result.timestamp,
+          success: result.status === 'success'
+        };
       } else {
         throw new Error(response.error || 'Compilation failed');
       }

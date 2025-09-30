@@ -322,9 +322,12 @@ export function usePromptEngine(): UsePromptEngineReturn {
   // Optimize prompt
   const optimizePrompt = useCallback(async (prompt: string, optimizationType = 'clarity'): Promise<OptimizationResult | null> => {
     try {
+      console.log('API Client: Calling optimizePrompt with:', { prompt, optimizationType })
       const response = await apiClient.optimizePrompt(prompt, optimizationType)
+      console.log('API Client: Received response:', response)
       
       if (response.success) {
+        console.log('API Client: Success, data:', response.data)
         // Refresh history to include the new optimization
         await fetchHistory()
         return response.data
@@ -332,6 +335,7 @@ export function usePromptEngine(): UsePromptEngineReturn {
         console.error('API optimization failed, using fallback:', response.error)
         // Use fallback optimization
         const fallbackResult = fallbackOptimize(prompt, optimizationType);
+        console.log('Using fallback result:', fallbackResult)
         
         // Add to local history
         setHistory(prev => [fallbackResult, ...prev.slice(0, 9)]);
@@ -342,6 +346,7 @@ export function usePromptEngine(): UsePromptEngineReturn {
       console.error('Error optimizing prompt, using fallback:', error)
       // Use fallback optimization
       const fallbackResult = fallbackOptimize(prompt, optimizationType);
+      console.log('Using fallback result after error:', fallbackResult)
       
       // Add to local history
       setHistory(prev => [fallbackResult, ...prev.slice(0, 9)]);

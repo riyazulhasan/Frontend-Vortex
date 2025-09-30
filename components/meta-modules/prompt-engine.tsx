@@ -170,9 +170,14 @@ export function PromptEngine() {
     
     setIsOptimizing(true)
     try {
+      console.log('Starting optimization with prompt:', prompt, 'type:', optimizationType)
       const result = await optimizePrompt(prompt, optimizationType)
+      console.log('Optimization result:', result)
       if (result) {
+        console.log('Setting optimized prompt:', result.optimized)
         setOptimizedPrompt(result.optimized)
+      } else {
+        console.log('No result returned from optimization')
       }
     } catch (error) {
       console.error('Optimization failed:', error)

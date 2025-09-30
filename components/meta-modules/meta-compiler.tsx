@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { useMetaCompiler } from "@/hooks/use-meta-compiler"
-import { Code, Play, Download, Settings, FileText, Zap, CheckCircle, AlertCircle, Clock, TrendingUp, Loader2 } from "lucide-react"
+import { Code, Play, Download, Settings, FileText, Zap, CheckCircle, AlertCircle, Clock, TrendingUp, Loader2, X } from "lucide-react"
 
 interface CompilationJob {
   id: string
@@ -41,24 +41,64 @@ export function MetaCompiler() {
   const [optimizationLevel, setOptimizationLevel] = useState("medium")
   const [downloadFeedback, setDownloadFeedback] = useState("")
   const [exportFeedback, setExportFeedback] = useState("")
+  const [compilationDetails, setCompilationDetails] = useState<any>(null)
+
+  // Clear output and details
+  const handleClear = () => {
+    setCompiledOutput("");
+    setCompilationDetails(null);
+  };
 
   // Use the Meta Compiler hook
   const { stats, history, isLoading, error, isCompiling, compileCode } = useMetaCompiler()
 
+  // Debug: Monitor compiledOutput state changes
+  useEffect(() => {
+    console.log('=== STATE CHANGE DEBUG ===');
+    console.log('compiledOutput state changed to:', compiledOutput);
+    console.log('compiledOutput type:', typeof compiledOutput);
+    console.log('compiledOutput length:', compiledOutput?.length);
+    console.log('compiledOutput === ""', compiledOutput === "");
+    console.log('compiledOutput === null', compiledOutput === null);
+    console.log('compiledOutput === undefined', compiledOutput === undefined);
+  }, [compiledOutput]);
+
   // Handle compilation
   const handleCompile = async () => {
+    console.log('=== HANDLE COMPILE CALLED ===');
+    console.log('Source code:', sourceCode);
+    console.log('Selected language:', selectedLanguage);
+    console.log('Optimization level:', optimizationLevel);
+    
     if (!sourceCode.trim()) return;
     
+    console.log('Calling compileCode...');
     const result = await compileCode(sourceCode, selectedLanguage, optimizationLevel);
+    console.log('compileCode returned:', result);
     if (result) {
-      // For Python, extract just the output without print() statements
+      // Debug logging
+      console.log('=== COMPONENT DEBUG ===');
+      console.log('Compilation result:', JSON.stringify(result, null, 2));
+      console.log('Result.compiledOutput:', result.compiledOutput);
+      console.log('Result.compiledOutput type:', typeof result.compiledOutput);
+      console.log('Result.compiledOutput length:', result.compiledOutput?.length);
+      
+      // The result.compiledOutput now contains the actual execution output
+      // from the new meta compiler system
       let output = result.compiledOutput;
-      if (selectedLanguage === 'python') {
-        // Remove print() wrapper and quotes for simple outputs
-        output = output.replace(/^print\("([^"]*)"\)$/, '$1');
-        output = output.replace(/^print\('([^']*)'\)$/, '$1');
+      
+      // If there's no execution output, show the optimized code
+      if (!output || output.trim() === '') {
+        output = 'No output generated. Check the source code for errors.';
       }
+      
+      console.log('Final output to display:', output);
+      console.log('Final output type:', typeof output);
+      console.log('Final output length:', output?.length);
+      console.log('Setting compiledOutput state...');
       setCompiledOutput(output);
+      setCompilationDetails(result);
+      console.log('State set complete');
     }
   };
 
@@ -549,22 +589,78 @@ export function MetaCompiler() {
                     </div>
                   </div>
 
-                  <Button onClick={handleCompile} disabled={!sourceCode.trim() || isCompiling} className="w-full gap-2">
-                    <Play className="h-4 w-4" />
-                    {isCompiling ? "Compiling..." : "Compile & Optimize"}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button onClick={handleCompile} disabled={!sourceCode.trim() || isCompiling} className="flex-1 gap-2">
+                      <Play className="h-4 w-4" />
+                      {isCompiling ? "Compiling..." : "Compile & Optimize"}
+                    </Button>
+                    <Button 
+                      onClick={handleClear}
+                      variant="outline"
+                      className="gap-2 bg-transparent hover:bg-red-500/10 hover:border-red-500/50 transition-all duration-300"
+                    >
+                      <X className="h-4 w-4" />
+                      Clear
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Compiled Output</label>
+                    <label className="text-sm font-medium mb-2 block">Execution Output</label>
                     <Textarea
                       value={compiledOutput}
                       readOnly
                       className="min-h-[300px] font-mono text-sm resize-none"
-                      placeholder="Compiled code will appear here..."
+                      placeholder="Code execution output will appear here..."
                     />
                   </div>
+
+                  {compilationDetails && (
+                    <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                      <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-3">Compilation Details</h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                        <div>
+                          <span className="text-blue-700 dark:text-blue-300 font-medium">Language:</span>
+                          <p className="text-blue-900 dark:text-blue-100">{compilationDetails.language}</p>
+                        </div>
+                        <div>
+                          <span className="text-blue-700 dark:text-blue-300 font-medium">Optimization:</span>
+                          <p className="text-blue-900 dark:text-blue-100 capitalize">{compilationDetails.optimizationLevel}</p>
+                        </div>
+                        <div>
+                          <span className="text-blue-700 dark:text-blue-300 font-medium">Compile Time:</span>
+                          <p className="text-blue-900 dark:text-blue-100">{compilationDetails.compilationTime}ms</p>
+                        </div>
+                        <div>
+                          <span className="text-blue-700 dark:text-blue-300 font-medium">Status:</span>
+                          <p className={`text-blue-900 dark:text-blue-100 ${compilationDetails.success ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                            {compilationDetails.success ? 'Success' : 'Failed'}
+                          </p>
+                        </div>
+                      </div>
+                      {compilationDetails.warnings && compilationDetails.warnings.length > 0 && (
+                        <div className="mt-3">
+                          <span className="text-yellow-700 dark:text-yellow-300 font-medium text-xs">Warnings:</span>
+                          <ul className="text-yellow-900 dark:text-yellow-100 text-xs mt-1">
+                            {compilationDetails.warnings.map((warning: string, index: number) => (
+                              <li key={index}>• {warning}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {compilationDetails.errors && compilationDetails.errors.length > 0 && (
+                        <div className="mt-3">
+                          <span className="text-red-700 dark:text-red-300 font-medium text-xs">Errors:</span>
+                          <ul className="text-red-900 dark:text-red-100 text-xs mt-1">
+                            {compilationDetails.errors.map((error: string, index: number) => (
+                              <li key={index}>• {error}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {compiledOutput && (
                       <div className="space-y-2">

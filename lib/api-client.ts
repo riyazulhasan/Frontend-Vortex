@@ -1,7 +1,7 @@
 // API Client for VORTEX Backend Services
 // Note: This is for browser/frontend use only
 // 🚀 UNIFIED GATEWAY: All APIs accessible through single endpoint
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://192.168.1.60:8080';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
 class ApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -419,10 +419,20 @@ class ApiClient {
   }
 
   async optimizePrompt(prompt: string, optimizationType = 'general') {
-    return this.request(`${API_BASE_URL}/prompt/optimize`, {
+    console.log('API Client: Making request to:', `${API_BASE_URL}/prompt/optimize`)
+    console.log('API Client: Request body:', { prompt, optimizationType })
+    
+    const result = await this.request(`${API_BASE_URL}/prompt/optimize`, {
       method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...this.getAuthHeaders()
+      },
       body: JSON.stringify({ prompt, optimizationType }),
     });
+    
+    console.log('API Client: Request result:', result)
+    return result;
   }
 
   async updatePromptMetrics(metrics: any) {
@@ -461,7 +471,12 @@ class ApiClient {
   async compileCode(sourceCode: string, language: string, optimizationLevel = 'medium') {
     return this.request(`${API_BASE_URL}/compiler/compile`, {
       method: 'POST',
-      body: JSON.stringify({ sourceCode, language, optimizationLevel }),
+      body: JSON.stringify({ 
+        sourceCode, 
+        language, 
+        optimizationLevel,
+        execute: true  // This is crucial for getting execution output
+      }),
     });
   }
 

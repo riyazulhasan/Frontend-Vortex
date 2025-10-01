@@ -34,10 +34,14 @@ export function LoginForm({ onSuccess, onSwitchToRegister }: LoginFormProps) {
     
     const result = await login(formData);
     if (result.success) {
-      // Small delay to ensure state is updated
+      // The login function now waits for state to be fully updated
+      console.log('🔐 Login successful, triggering redirect...');
+      
+      // Additional small delay to ensure all state updates are processed
       setTimeout(() => {
+        console.log('🔐 Final redirect trigger after login');
         onSuccess?.();
-      }, 100);
+      }, 200);
     }
   };
 

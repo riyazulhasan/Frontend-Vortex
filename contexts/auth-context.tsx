@@ -29,6 +29,13 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const auth = useAuth();
 
+  // Debug logging to track state changes
+  console.log('🔐 AuthProvider - Current auth state:', {
+    isAuthenticated: auth.isAuthenticated,
+    isLoading: auth.isLoading,
+    user: auth.user ? { id: auth.user.id, email: auth.user.email } : null
+  });
+
   return (
     <AuthContext.Provider value={auth}>
       {children}

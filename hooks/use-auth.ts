@@ -1,5 +1,27 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiClient } from '@/lib/api-client';
+
+// Global state to ensure synchronization between multiple instances
+let globalAuthState: AuthState = {
+  user: null,
+  tokens: null,
+  isAuthenticated: false,
+  isLoading: true,
+  error: null
+};
+
+// Global listeners for state changes
+const stateListeners = new Set<() => void>();
+
+// Function to update global state and notify all listeners
+const updateGlobalState = (newState: AuthState) => {
+  console.log('🔐 Updating global state:', newState);
+  globalAuthState = newState;
+  stateListeners.forEach(listener => listener());
+};
+
+// Function to get current global state
+const getGlobalState = () => globalAuthState;
 
 export interface User {
   id: string;
@@ -48,16 +70,43 @@ export interface ChangePasswordData {
 }
 
 export function useAuth() {
-  const [authState, setAuthState] = useState<AuthState>({
-    user: null,
-    tokens: null,
-    isAuthenticated: false,
-    isLoading: true,
-    error: null
+  const [authState, setAuthState] = useState<AuthState>(() => {
+    // Initialize with global state if available
+    const globalState = getGlobalState();
+    console.log('🔐 Initializing useAuth with global state:', globalState);
+    return globalState;
   });
+  
+  // Force update counter to ensure re-renders
+  const [forceUpdate, setForceUpdate] = useState(0);
   
   // Track if logout has occurred to prevent re-initialization
   const [hasLoggedOut, setHasLoggedOut] = useState(false);
+  
+  // Ref to track current state for debugging
+  const stateRef = useRef(authState);
+  
+  // Update ref whenever state changes
+  useEffect(() => {
+    stateRef.current = authState;
+    console.log('🔐 State ref updated:', authState);
+  }, [authState]);
+  
+  // Listen for global state changes
+  useEffect(() => {
+    const listener = () => {
+      const globalState = getGlobalState();
+      console.log('🔐 Global state changed, updating local state:', globalState);
+      setAuthState(globalState);
+      setForceUpdate(prev => prev + 1);
+    };
+    
+    stateListeners.add(listener);
+    
+    return () => {
+      stateListeners.delete(listener);
+    };
+  }, []);
 
   // Initialize auth state from localStorage
   useEffect(() => {
@@ -115,15 +164,16 @@ export function useAuth() {
                   createdAt: new Date().toISOString()
                 };
                 
-                const newAuthState = {
-                  user: mappedUser,
-                  tokens: { accessToken, refreshToken, expiresIn: '15m' },
-                  isAuthenticated: true,
-                  isLoading: false,
-                  error: null
-                };
-                console.log('🔐 Setting authenticated state from retry:', newAuthState);
-                setAuthState(newAuthState);
+              const newAuthState = {
+                user: mappedUser,
+                tokens: { accessToken, refreshToken, expiresIn: '15m' },
+                isAuthenticated: true,
+                isLoading: false,
+                error: null
+              };
+              console.log('🔐 Setting authenticated state from retry:', newAuthState);
+              setAuthState(newAuthState);
+              updateGlobalState(newAuthState);
                 
                 // Force a re-render to ensure Overview page renders
                 setTimeout(() => {
@@ -169,6 +219,7 @@ export function useAuth() {
               };
               console.log('🔐 Setting authenticated state:', newAuthState);
               setAuthState(newAuthState);
+              updateGlobalState(newAuthState);
               
               // Force a re-render to ensure Overview page renders
               setTimeout(() => {
@@ -186,15 +237,16 @@ export function useAuth() {
             console.log('🔐 Get current user response:', userResponse);
             
             if (userResponse.success) {
-              const newAuthState = {
-                user: userResponse.data.user,
-                tokens: { accessToken, refreshToken, expiresIn: '15m' },
-                isAuthenticated: true,
-                isLoading: false,
-                error: null
-              };
-              console.log('🔐 Setting authenticated state:', newAuthState);
-              setAuthState(newAuthState);
+            const newAuthState = {
+              user: userResponse.data.user,
+              tokens: { accessToken, refreshToken, expiresIn: '15m' },
+              isAuthenticated: true,
+              isLoading: false,
+              error: null
+            };
+            console.log('🔐 Setting authenticated state:', newAuthState);
+            setAuthState(newAuthState);
+            updateGlobalState(newAuthState);
               
               // Force a re-render to ensure Overview page renders
               setTimeout(() => {
@@ -219,15 +271,16 @@ export function useAuth() {
             
             const userResponse = await apiClient.getCurrentUser();
             if (userResponse.success) {
-              const newAuthState = {
-                user: userResponse.data.user,
-                tokens: { accessToken: newAccessToken, refreshToken: newRefreshToken, expiresIn: '15m' },
-                isAuthenticated: true,
-                isLoading: false,
-                error: null
-              };
-              console.log('🔐 Setting refreshed authenticated state:', newAuthState);
-              setAuthState(newAuthState);
+            const newAuthState = {
+              user: userResponse.data.user,
+              tokens: { accessToken: newAccessToken, refreshToken: newRefreshToken, expiresIn: '15m' },
+              isAuthenticated: true,
+              isLoading: false,
+              error: null
+            };
+            console.log('🔐 Setting refreshed authenticated state:', newAuthState);
+            setAuthState(newAuthState);
+            updateGlobalState(newAuthState);
               
               // Force a re-render to ensure Overview page renders
               setTimeout(() => {
@@ -372,22 +425,84 @@ export function useAuth() {
         };
         
         console.log('🔐 New auth state:', newAuthState);
-        setAuthState(newAuthState);
+        
+        // Use a more robust state update approach
+        setAuthState(prevState => {
+          console.log('🔐 Previous state:', prevState);
+          console.log('🔐 Setting new state:', newAuthState);
+          console.log('🔐 State ref before update:', stateRef.current);
+          return newAuthState;
+        });
+        
+        // Update global state and notify all listeners
+        updateGlobalState(newAuthState);
+        
+        // Force update to ensure re-render
+        setForceUpdate(prev => prev + 1);
+        
+        // Use a more direct approach - set state multiple times to ensure propagation
+        setTimeout(() => {
+          console.log('🔐 Direct state update 1');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 10);
+        
+        setTimeout(() => {
+          console.log('🔐 Direct state update 2');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 50);
+        
+        setTimeout(() => {
+          console.log('🔐 Direct state update 3');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 100);
         
         // Reset logout flag on successful login
         setHasLoggedOut(false);
         
-        // Force a re-render to ensure Overview page renders after login
+        // Force multiple re-renders to ensure state propagation
         setTimeout(() => {
-          console.log('🔐 Forcing re-render after successful login');
-          setAuthState(prev => ({ ...prev }));
-        }, 100);
+          console.log('🔐 Force re-render 1');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 200);
         
-        // Additional force re-render after a longer delay to ensure UI updates
         setTimeout(() => {
-          console.log('🔐 Second force re-render after successful login');
-          setAuthState(prev => ({ ...prev }));
-        }, 500);
+          console.log('🔐 Force re-render 2');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 400);
+        
+        setTimeout(() => {
+          console.log('🔐 Force re-render 3');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 600);
+        
+        setTimeout(() => {
+          console.log('🔐 Force re-render 4');
+          setAuthState(newAuthState);
+          updateGlobalState(newAuthState);
+          setForceUpdate(prev => prev + 1);
+        }, 800);
+        
+        // Wait for state to be fully updated before resolving
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        
+        // Final verification and force update
+        console.log('🔐 Final verification before resolving login');
+        console.log('🔐 State ref before final check:', stateRef.current);
+        setAuthState(newAuthState);
+        updateGlobalState(newAuthState);
+        setForceUpdate(prev => prev + 1);
         
         // Trigger a manual authentication check after login
         setTimeout(async () => {
@@ -408,13 +523,15 @@ export function useAuth() {
                 createdAt: new Date().toISOString()
               };
               
-              setAuthState({
+              const manualVerifyState = {
                 user: mappedUser,
                 tokens: { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresIn: '15m' },
                 isAuthenticated: true,
                 isLoading: false,
                 error: null
-              });
+              };
+              setAuthState(manualVerifyState);
+              updateGlobalState(manualVerifyState);
               
               // Force final re-render
               setTimeout(() => {
@@ -496,13 +613,15 @@ export function useAuth() {
       setHasLoggedOut(true);
       
       // Force a complete state reset
-      setAuthState({
+      const logoutState = {
         user: null,
         tokens: null,
         isAuthenticated: false,
         isLoading: false,
         error: null
-      });
+      };
+      setAuthState(logoutState);
+      updateGlobalState(logoutState);
       
       // Force a re-render by updating the state again after a brief delay
       setTimeout(() => {
@@ -630,13 +749,15 @@ export function useAuth() {
     // Set logout flag to prevent re-initialization
     setHasLoggedOut(true);
     
-    setAuthState({
+    const resetState = {
       user: null,
       tokens: null,
       isAuthenticated: false,
       isLoading: false,
       error: null
-    });
+    };
+    setAuthState(resetState);
+    updateGlobalState(resetState);
     console.log('🔄 Authentication state force reset completed');
   }, []);
 
@@ -661,13 +782,15 @@ export function useAuth() {
         if (response.success && response.data.valid) {
           // Use user data directly from verify response
           if (response.data.user) {
-            setAuthState({
+            const reinitState = {
               user: response.data.user,
               tokens: { accessToken, refreshToken, expiresIn: '15m' },
               isAuthenticated: true,
               isLoading: false,
               error: null
-            });
+            };
+            setAuthState(reinitState);
+            updateGlobalState(reinitState);
             return;
           }
           
@@ -675,13 +798,15 @@ export function useAuth() {
           const userResponse = await apiClient.getCurrentUser();
           
           if (userResponse.success) {
-            setAuthState({
+            const reinitState2 = {
               user: userResponse.data.user,
               tokens: { accessToken, refreshToken, expiresIn: '15m' },
               isAuthenticated: true,
               isLoading: false,
               error: null
-            });
+            };
+            setAuthState(reinitState2);
+            updateGlobalState(reinitState2);
             return;
           }
         }
@@ -690,29 +815,34 @@ export function useAuth() {
       // Clear invalid tokens
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
-      setAuthState({
+      const clearState = {
         user: null,
         tokens: null,
         isAuthenticated: false,
         isLoading: false,
         error: null
-      });
+      };
+      setAuthState(clearState);
+      updateGlobalState(clearState);
     } catch (error: any) {
       console.error('🔄 Reinitialize auth error:', error);
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
-      setAuthState({
+      const errorState = {
         user: null,
         tokens: null,
         isAuthenticated: false,
         isLoading: false,
         error: error.message
-      });
+      };
+      setAuthState(errorState);
+      updateGlobalState(errorState);
     }
   }, []);
 
   return {
     ...authState,
+    forceUpdate, // Include force update in the return to trigger re-renders
     login,
     register,
     logout,

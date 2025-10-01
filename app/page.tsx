@@ -308,14 +308,17 @@ export default function MetaAIDashboard() {
   }, [isAuthenticated, isLoading, user]);
 
   useEffect(() => {
-    console.log('🏠 Dashboard - Checking auth state:', { isLoading, isAuthenticated });
-    if (!isLoading && !isAuthenticated) {
+    console.log('🏠 Dashboard - Checking auth state:', { isLoading, isAuthenticated, user });
+    
+    // Only redirect if we're not loading AND not authenticated AND we don't have user data
+    // This prevents premature redirects during the authentication process
+    if (!isLoading && !isAuthenticated && !user) {
       console.log('🏠 Dashboard - Redirecting to auth page');
       router.push('/auth')
-    } else if (!isLoading && isAuthenticated) {
+    } else if (!isLoading && isAuthenticated && user) {
       console.log('🏠 Dashboard - User authenticated, rendering Overview page');
     }
-  }, [isAuthenticated, isLoading, router])
+  }, [isAuthenticated, isLoading, user, router])
 
   // Force re-render when authentication state changes to ensure Overview renders
   useEffect(() => {

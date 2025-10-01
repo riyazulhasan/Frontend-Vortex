@@ -31,6 +31,9 @@ class ApiClient {
       ...options,
     });
 
+    // Clone the response to avoid "body stream already read" error
+    const responseClone = response.clone();
+
     if (!response.ok) {
       let errorMessage = `API request failed: ${response.status} ${response.statusText}`;
       
@@ -38,20 +41,31 @@ class ApiClient {
         const errorData = await response.json();
         errorMessage = errorData.error || errorData.message || errorMessage;
       } catch (e) {
-        // If response is not JSON, use the status text
-        const responseText = await response.text();
-        if (responseText) {
-          errorMessage = responseText;
+        // If response is not JSON, try to get text from the cloned response
+        try {
+          const responseText = await responseClone.text();
+          if (responseText) {
+            errorMessage = responseText;
+          }
+        } catch (textError) {
+          // If both JSON and text fail, use the status text
+          console.warn('Could not read response body for error:', textError);
         }
       }
       
       throw new Error(errorMessage);
     }
 
-    // Handle empty responses
+    // Handle successful responses
     const contentType = response.headers.get('content-type');
     if (contentType && contentType.includes('application/json')) {
-      return response.json();
+      try {
+        return await response.json();
+      } catch (e) {
+        // If JSON parsing fails, try to parse as text
+        const text = await response.text();
+        return text ? JSON.parse(text) : {} as T;
+      }
     } else {
       const text = await response.text();
       return text ? JSON.parse(text) : {} as T;

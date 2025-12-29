@@ -15,6 +15,7 @@ import { RAGEngine } from "@/components/meta-modules/rag-engine"
 import { MemoryMesh } from "@/components/meta-modules/memory-mesh"
 import { UnifiedPluginHost } from "@/components/meta-modules/unified-plugin-host"
 import { SuperAgentOrchestrator } from "@/components/meta-modules/super-agent-orchestrator"
+import { DynamicTaskGenerator } from "@/components/meta-modules/dynamic-task-generator"
 import { MetaIntegrationOS } from "@/components/meta-modules/meta-integration-os"
 import { useSystemHealth } from "@/hooks/use-system-health"
 import { useOverviewData } from "@/hooks/use-overview-data"
@@ -421,6 +422,16 @@ export default function MetaAIDashboard() {
 
   const modules = [
     {
+      id: "outcome",
+      name: "Outcome OS",
+      icon: Bot,
+      status: "active",
+      performance: 100,
+      description: "Advanced AI orchestration and contract management platform",
+      component: () => <div className="text-center py-8"><p className="text-slate-300">Navigate to <a href="/outcome" className="text-cyan-400 hover:text-cyan-300">/outcome</a> for the full Outcome OS experience</p></div>,
+      category: "platform",
+    },
+    {
       id: "prompt-engine",
       name: "Prompt Engine",
       icon: Brain,
@@ -498,6 +509,16 @@ export default function MetaAIDashboard() {
       performance: healthStatus?.mcpHub === 'healthy' ? 96 : 0,
       description: "Advanced agent orchestration and multi-agent coordination",
       component: SuperAgentOrchestrator,
+      category: "orchestration",
+    },
+    {
+      id: "dynamic-task-generator",
+      name: "Dynamic Task Generator",
+      icon: Zap,
+      status: "active",
+      performance: 98,
+      description: "Generate agent tasks dynamically based on ZIP file definitions",
+      component: DynamicTaskGenerator,
       category: "orchestration",
     },
     {

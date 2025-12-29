@@ -19,6 +19,7 @@ import { SuperAgentOrchestrator } from "@/components/meta-modules/super-agent-or
 import { MetaIntegrationOS } from "@/components/meta-modules/meta-integration-os"
 import { useSystemHealth } from "@/hooks/use-system-health"
 import { useAuthContext } from "@/contexts/auth-context"
+import { TokenUtils } from "@/lib/token-utils"
 import { VortexLogo } from "@/components/ui/vortex-logo"
 import {
   Activity,
@@ -190,6 +191,7 @@ export default function ModulePage() {
   const [activeModule, setActiveModule] = useState("overview")
   const [currentIndex, setCurrentIndex] = useState(0)
   const [visibleItems, setVisibleItems] = useState(4)
+  const [tokenValid, setTokenValid] = useState<boolean | null>(null)
   const navbarRef = useRef<HTMLDivElement>(null)
 
   // Get module from URL params
@@ -222,6 +224,98 @@ export default function ModulePage() {
       }
     })
   }
+
+  // Token validation effect
+  useEffect(() => {
+    const checkToken = () => {
+      const accessToken = TokenUtils.getAccessToken()
+      
+      if (!accessToken) {
+        console.log('🔐 No access token found in module page, redirecting to login')
+        setTokenValid(false)
+        return
+      }
+
+      const tokenInfo = TokenUtils.getTokenInfo(accessToken)
+      console.log('🔐 Module page token check:', tokenInfo)
+
+      if (!tokenInfo.isValid) {
+        console.log('🔐 Token is invalid or expired in module page, redirecting to login')
+        setTokenValid(false)
+        
+        // Clear tokens and logout
+        TokenUtils.clearTokens()
+        logout()
+        forceResetAuth()
+        
+        // Redirect to login page
+        setTimeout(() => {
+          router.push('/auth')
+        }, 100)
+        
+        return
+      }
+
+      if (tokenInfo.isExpiringSoon) {
+        console.log('🔐 Token is expiring soon in module page, attempting refresh...')
+        
+        // Try to refresh the token
+        const refreshToken = TokenUtils.getRefreshToken()
+        if (refreshToken) {
+          fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ refreshToken }),
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success && data.tokens) {
+              TokenUtils.storeTokens(data.tokens.accessToken, data.tokens.refreshToken)
+              console.log('🔐 Token refreshed successfully in module page')
+              setTokenValid(true)
+            } else {
+              throw new Error('Token refresh failed')
+            }
+          })
+          .catch(error => {
+            console.error('🔐 Token refresh failed in module page:', error)
+            setTokenValid(false)
+            TokenUtils.clearTokens()
+            logout()
+            forceResetAuth()
+            
+            setTimeout(() => {
+              router.push('/auth')
+            }, 100)
+          })
+        } else {
+          console.log('🔐 No refresh token available in module page, redirecting to login')
+          setTokenValid(false)
+          TokenUtils.clearTokens()
+          logout()
+          forceResetAuth()
+          
+          setTimeout(() => {
+            router.push('/auth')
+          }, 100)
+        }
+        
+        return
+      }
+
+      setTokenValid(true)
+    }
+
+    // Check token on mount
+    checkToken()
+
+    // Set up periodic token checking (every 30 seconds)
+    const interval = setInterval(checkToken, 30000)
+
+    return () => clearInterval(interval)
+  }, [router, logout, forceResetAuth])
 
   // Initialize active module from URL
   useEffect(() => {
@@ -449,19 +543,49 @@ export default function ModulePage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [canGoPrevious, canGoNext, goToPrevious, goToNext])
 
-  if (isLoading) {
+  if (isLoading || tokenValid === null) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
         <div className="text-center space-y-6">
           <VortexLogo size="xl" showSubtitle={true} className="mx-auto animate-pulse" />
-          <p className="text-slate-300 font-medium tracking-wide">Loading Advanced AI Module Management...</p>
+          <p className="text-slate-300 font-medium tracking-wide">
+            {tokenValid === null ? 'Validating authentication...' : 'Loading Advanced AI Module Management...'}
+          </p>
+          {tokenValid === null && (
+            <div className="flex items-center justify-center space-x-2">
+              <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce"></div>
+              <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+              <div className="w-2 h-2 bg-cyan-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            </div>
+          )}
         </div>
       </div>
     )
   }
 
-  if (!isAuthenticated) {
-    return null
+  if (!isAuthenticated || tokenValid === false) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="text-center space-y-6">
+          <VortexLogo size="xl" showSubtitle={true} className="mx-auto" />
+          <div className="space-y-4">
+            <h1 className="text-2xl font-bold text-white">Authentication Required</h1>
+            <p className="text-slate-300 max-w-md mx-auto">
+              {!isAuthenticated 
+                ? 'Please log in to access the VORTEX platform.'
+                : 'Your session has expired. Please log in again to continue.'
+              }
+            </p>
+            <button
+              onClick={() => router.push('/auth')}
+              className="px-6 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-semibold rounded-lg transition-all duration-300 shadow-lg hover:shadow-cyan-500/25"
+            >
+              Go to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
 

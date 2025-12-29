@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from "@/components/ui/progress"
 import { useAgentOrchestrator } from "@/hooks/use-agent-orchestrator"
 import { SimpleModuleSection } from "@/components/ui/simple-module-section"
+import { TokenUtils } from "@/lib/token-utils"
+import { useAuthContext } from "@/contexts/auth-context"
 import {
   Bot,
   Users,
@@ -68,6 +71,8 @@ interface WorkflowItem {
 }
 
 export function SuperAgentOrchestrator() {
+  const router = useRouter()
+  const { logout, forceResetAuth } = useAuthContext()
   const { 
     agents, 
     tasks, 
@@ -85,6 +90,138 @@ export function SuperAgentOrchestrator() {
 
   const [newTaskTitle, setNewTaskTitle] = useState("")
   const [newTaskDescription, setNewTaskDescription] = useState("")
+  const [tokenValid, setTokenValid] = useState<boolean | null>(null)
+
+  // Token validation effect
+  useEffect(() => {
+    const checkToken = () => {
+      const accessToken = TokenUtils.getAccessToken()
+      
+      if (!accessToken) {
+        console.log('🔐 No access token found in Super Agent, redirecting to login')
+        setTokenValid(false)
+        return
+      }
+
+      const tokenInfo = TokenUtils.getTokenInfo(accessToken)
+      console.log('🔐 Super Agent token check:', tokenInfo)
+
+      if (!tokenInfo.isValid) {
+        console.log('🔐 Token is invalid or expired in Super Agent, redirecting to login')
+        setTokenValid(false)
+        
+        // Clear tokens and logout
+        TokenUtils.clearTokens()
+        logout()
+        forceResetAuth()
+        
+        // Redirect to login page
+        setTimeout(() => {
+          router.push('/auth')
+        }, 100)
+        
+        return
+      }
+
+      if (tokenInfo.isExpiringSoon) {
+        console.log('🔐 Token is expiring soon in Super Agent, attempting refresh...')
+        
+        // Try to refresh the token
+        const refreshToken = TokenUtils.getRefreshToken()
+        if (refreshToken) {
+          fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ refreshToken }),
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success && data.tokens) {
+              TokenUtils.storeTokens(data.tokens.accessToken, data.tokens.refreshToken)
+              console.log('🔐 Token refreshed successfully in Super Agent')
+              setTokenValid(true)
+            } else {
+              throw new Error('Token refresh failed')
+            }
+          })
+          .catch(error => {
+            console.error('🔐 Token refresh failed in Super Agent:', error)
+            setTokenValid(false)
+            TokenUtils.clearTokens()
+            logout()
+            forceResetAuth()
+            
+            setTimeout(() => {
+              router.push('/auth')
+            }, 100)
+          })
+        } else {
+          console.log('🔐 No refresh token available in Super Agent, redirecting to login')
+          setTokenValid(false)
+          TokenUtils.clearTokens()
+          logout()
+          forceResetAuth()
+          
+          setTimeout(() => {
+            router.push('/auth')
+          }, 100)
+        }
+        
+        return
+      }
+
+      setTokenValid(true)
+    }
+
+    // Check token on mount
+    checkToken()
+
+    // Set up periodic token checking (every 30 seconds)
+    const interval = setInterval(checkToken, 30000)
+
+    return () => clearInterval(interval)
+  }, [router, logout, forceResetAuth])
+
+  // Show loading state while checking token
+  if (tokenValid === null) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="text-center space-y-6">
+          <div className="w-12 h-12 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl flex items-center justify-center border border-cyan-500/30 shadow-lg shadow-cyan-500/20 animate-pulse">
+            <Bot className="w-6 h-6 text-cyan-300" />
+          </div>
+          <p className="text-slate-300 font-medium tracking-wide">Validating authentication...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show unauthorized state if token is invalid
+  if (tokenValid === false) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="text-center space-y-6">
+          <div className="w-12 h-12 bg-gradient-to-br from-red-500/20 to-pink-500/20 rounded-2xl flex items-center justify-center border border-red-500/30 shadow-lg shadow-red-500/20">
+            <Bot className="w-6 h-6 text-red-300" />
+          </div>
+          <div className="space-y-4">
+            <h1 className="text-2xl font-bold text-white">Authentication Required</h1>
+            <p className="text-slate-300 max-w-md mx-auto">
+              Your session has expired. Please log in again to access the Super Agent module.
+            </p>
+            <button
+              onClick={() => router.push('/auth')}
+              className="px-6 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-semibold rounded-lg transition-all duration-300 shadow-lg hover:shadow-cyan-500/25"
+            >
+              Go to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -158,10 +295,10 @@ export function SuperAgentOrchestrator() {
     }
   }
 
-  const totalAgents = agents.length
-  const activeAgents = agents.filter((a) => a.status === "active" || a.status === "busy").length
-  const completedTasks = tasks.filter((t) => t.status === "completed").length
-  const avgSuccessRate = agents.length > 0 ? agents.reduce((sum, a) => sum + a.performance.successRate, 0) / agents.length : 0
+  const totalAgents = agents?.length || 0
+  const activeAgents = agents?.filter((a) => a.status === "active" || a.status === "busy").length || 0
+  const completedTasks = tasks?.filter((t) => t.status === "completed").length || 0
+  const avgSuccessRate = agents && agents.length > 0 ? agents.reduce((sum, a) => sum + a.performance.successRate, 0) / agents.length : 0
 
   return (
     <div className="space-y-8">
@@ -275,7 +412,7 @@ export function SuperAgentOrchestrator() {
           </CardHeader>
           <CardContent className="relative z-10">
             <div className="text-2xl font-bold text-blue-300 group-hover:text-cyan-100 transition-colors duration-300">
-              {(agents.reduce((sum, a) => sum + a.performance.avgResponseTime, 0) / agents.length).toFixed(1)}s
+              {agents && agents.length > 0 ? (agents.reduce((sum, a) => sum + a.performance.avgResponseTime, 0) / agents.length).toFixed(1) : '0.0'}s
             </div>
             <p className="text-xs text-slate-400 group-hover:text-cyan-300/80 transition-colors duration-300">Response time</p>
           </CardContent>
@@ -318,7 +455,7 @@ export function SuperAgentOrchestrator() {
 
         <TabsContent value="agents" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {agents.map((agent) => (
+            {agents?.map((agent) => (
               <Card key={agent.id} className="group relative overflow-hidden bg-gradient-to-br from-slate-800/50 to-slate-900/50 border-slate-700/50 hover:border-cyan-500/80 hover:shadow-2xl hover:shadow-cyan-500/30 hover:scale-[1.02] hover:bg-gradient-to-br hover:from-slate-800/90 hover:to-slate-700/70 transition-all duration-300">
                 {/* Shimmer effect */}
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent transform -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
@@ -422,7 +559,7 @@ export function SuperAgentOrchestrator() {
 
           {/* Task List */}
           <div className="space-y-4">
-            {tasks.map((task) => (
+            {tasks?.map((task) => (
               <Card key={task.id} className="bg-slate-900/50 border-slate-800">
                 <CardHeader>
                   <div className="flex items-start justify-between">
@@ -456,7 +593,7 @@ export function SuperAgentOrchestrator() {
         </TabsContent>
 
         <TabsContent value="workflows" className="space-y-6">
-          {workflows.map((workflow) => (
+          {workflows?.map((workflow) => (
             <Card key={workflow.id} className="bg-slate-900/50 border-slate-800">
               <CardHeader>
                 <div className="flex items-start justify-between">
